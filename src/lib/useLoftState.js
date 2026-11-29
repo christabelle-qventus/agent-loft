@@ -1,0 +1,34 @@
+import { useEffect, useState, useCallback } from 'react'
+
+// Fetch /api/state once, then refetch whenever the watch server pushes an SSE
+// "updated" event. `connected` tracks the SSE link.
+export function useLoftState() {
+  const [state, setState] = useState(null)
+  const [connected, setConnected] = useState(false)
+  const [error, setError] = useState(null)
+
+  const refetch = useCallback(async () => {
+    try {
+      const res = await fetch('/api/state')
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      setState(await res.json())
+      setError(null)
+    } catch (e) {
+      setError(e.message)
+    }
+  }, [])
+
+  useEffect(() => {
+    refetch()
+    let es
+    try {
+      es = new EventSource('/events')
+      es.onopen = () => setConnected(true)
+      es.onerror = () => setConnected(false)
+      es.addEventListener('updated', refetch)
+    } catch { /* SSE unsupported; manual refetch only */ }
+    return () => { if (es) es.close() }
+  }, [refetch])
+
+  return { state, connected, error, refetch }
+}
