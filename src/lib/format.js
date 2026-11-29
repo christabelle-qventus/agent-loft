@@ -33,6 +33,16 @@ export const STATUS_LABEL = {
   'gone home': 'Gone home',
 }
 
+// Strip markdown noise so summaries read as plain prose in bubbles/cards.
+export function clean(s) {
+  if (!s) return ''
+  return s
+    .replace(/`+/g, '')
+    .replace(/[*_#>]+/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
 // A readable title for a session/agent.
 export function titleCase(s) {
   return (s || '').replace(/[-_/]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase()).trim()
