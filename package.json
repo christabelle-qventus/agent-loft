@@ -8,7 +8,7 @@
     "preview": "vite preview",
     "scan": "node scanner/scan.mjs",
     "serve": "node scanner/serve.mjs",
-    "test": "node --test scanner/"
+    "test": "node --test scanner/*.test.mjs"
   },
   "dependencies": {
     "react": "^18.3.1",
