@@ -72,6 +72,15 @@ Three units, each independently testable, talking through `state.json`:
      from status + git state.
    - **Insights:** activity heatmap (day×hour from timestamps), spend-by-agent
      bars, today's timeline of session-active windows and where each paused.
+   - **The Library Wall** (memory & skills): a secondary page (reached from an
+     agent/Team or a Library affordance; header is just "Back to the Loft", no
+     tab bar). A wood bookshelf where every book is a **memory** an agent learned
+     or a **skill** it uses; spine color = owning agent/branch. Clicking a book
+     pulls it to a **Pulled from the shelf** panel: title (memory `name` / skill
+     name), description, Kept by (agent/project), Written (frontmatter or file
+     mtime), Used in (`[N tasks]`, bracketed placeholder), Type (Memory / Skill /
+     Reference). Sources: `~/.claude/projects/*/memory/*.md` + `MEMORY.md`
+     frontmatter for memories; available skills for skills.
    - **Review desk:** a loft strip up top shows the waiting agent at your desk
      holding a framed page, thought bubble asking you to look. Below, the thing
      they built in a browser frame: a published `claude.ai/artifact/...` link if
@@ -111,4 +120,5 @@ Branch→shirt is a fixed hash into that palette so a branch always looks the sa
 
 Scanner (+ fixtures/tests) → prove real `state.json` → watch server + usage
 snapshot hook → UI shell + Loft → Team → Work board → Insights → Review desk
-(thought-bubble → Review wiring lands with the Loft and Review screens).
+(thought-bubble → Review wiring lands with the Loft and Review screens) →
+Library Wall (memory & skills scan + bookshelf).
