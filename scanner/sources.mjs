@@ -57,7 +57,7 @@ export function readSessionFile(file) {
       if (role === 'assistant') {
         const t = textOf(m)
         if (t) {
-          summary = t.length > 280 ? t.slice(0, 277) + '...' : t
+          summary = t.length > 1200 ? t.slice(0, 1197) + '...' : t
           const hit = t.match(ARTIFACT_RE)
           if (hit) artifactUrl = hit[0]
         }

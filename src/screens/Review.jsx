@@ -65,7 +65,7 @@ function ReviewBody({ session, desk, notes, others }) {
         <div className="review-agent">
           <div className="review-bubble">
             <strong>{session.name} brought you something</strong>
-            <div>{clean(session.summary)?.slice(0, 110) || 'Ready for your review before it goes further.'}</div>
+            <div className="rb-text">{clean(session.summary) || 'Ready for your review before it goes further.'}</div>
           </div>
           <Character shirt={session.shirt?.hex} style={session.shirt?.style} name={session.name} />
         </div>
@@ -94,11 +94,12 @@ function ReviewBody({ session, desk, notes, others }) {
                 <span className="private">{session.artifactUrl ? 'Private' : 'Local'}</span>
               </div>
               <div className="preview-body">
-                {notes.map(nt => (
-                  <button key={nt.n} className={`pin ${active === nt.n ? 'on' : ''}`}
-                          style={{ left: `${18 + nt.n * 16}%`, top: `${20 + nt.n * 18}%` }}
-                          onClick={() => setActive(nt.n)}>{nt.n}</button>
-                ))}
+                <div className="pin-rail">
+                  {notes.map(nt => (
+                    <button key={nt.n} className={`pin ${active === nt.n ? 'on' : ''}`}
+                            onClick={() => setActive(nt.n)}>{nt.n}</button>
+                  ))}
+                </div>
                 {session.artifactUrl
                   ? <a className="preview-link" href={session.artifactUrl} target="_blank" rel="noreferrer">
                       Open the artifact ↗<div className="preview-link-sub">{session.artifactUrl}</div></a>

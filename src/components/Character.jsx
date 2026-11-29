@@ -1,6 +1,6 @@
 // A little loft worker. Shirt color + style come from the session's branch.
 // `bubble` (optional) renders a thought bubble above the head.
-export default function Character({ shirt, name, style = 'plain', standing = false, scale = 1, dim = false }) {
+export default function Character({ shirt, name, style = 'plain', standing = false, scale = 1.15, dim = false }) {
   const hex = shirt || '#6f7a4f'
   const w = 72 * scale
   return (
