@@ -71,11 +71,16 @@ export function buildState({ projectsDir, orcaDir, snapshotPath, now = Date.now(
     return score(b) - score(a)
   })
 
-  // Library: memories (skills folded in later if desired). Owner color by project.
+  // Library: memories. Spine color encodes the kind of knowledge (owner data is
+  // too low-cardinality here to be useful), which also powers a legend.
+  const TYPE_COLORS = {
+    feedback: '#6b4f8a', user: '#2f5d7a', project: '#b5542f',
+    reference: '#6f7a4f', memory: '#2f5d4f',
+  }
   const library = memories.map(m => ({
-    id: m.id, title: m.title, description: m.description, type: m.type,
+    id: m.id, title: m.title, description: m.description, type: m.type, rawType: m.rawType,
     keptBy: m.project, writtenAt: m.writtenAt, usedIn: null,
-    shirt: branchShirt(m.project),
+    shirt: { hex: TYPE_COLORS[m.rawType] || TYPE_COLORS.memory, style: 'plain' },
   }))
 
   // Insights aggregates.

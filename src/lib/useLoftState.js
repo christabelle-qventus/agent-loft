@@ -23,7 +23,7 @@ export function useLoftState() {
     let es
     try {
       es = new EventSource('/events')
-      es.onopen = () => setConnected(true)
+      es.onopen = () => { setConnected(true); refetch() } // catch server restarts
       es.onerror = () => setConnected(false)
       es.addEventListener('updated', refetch)
     } catch { /* SSE unsupported; manual refetch only */ }

@@ -1,3 +1,177 @@
-export default function Review() {
-  return <div className="shell"><div className="screen-head"><h1 className="serif">Review</h1><p>Coming up.</p></div></div>
+import { useState, useEffect } from 'react'
+import Character from '../components/Character.jsx'
+import { clean, relativeTime, titleCase } from '../lib/format.js'
+
+const CHECKS = [
+  'Every word on the page is mine',
+  'Links open the right places',
+  'Looks right on a phone',
+  'Nothing is left as a placeholder',
+]
+
+// Pull the session + its desk out of state by id.
+function findSession(state, id) {
+  for (const room of state.rooms) {
+    for (const desk of room.desks) {
+      const s = desk.sessions.find(x => x.id === id)
+      if (s) return { session: s, desk, room }
+    }
+  }
+  return null
+}
+
+export default function Review({ state, route }) {
+  const id = route.split('/')[1]
+  const waiting = state.rooms.flatMap(r => r.desks).flatMap(d => d.sessions).filter(s => s.waiting)
+  const found = id ? findSession(state, id) : null
+  const pick = found || (waiting[0] && findSession(state, waiting[0].id))
+
+  if (!pick) {
+    return (
+      <div className="shell">
+        <div className="screen-head"><h1 className="serif">Review desk</h1>
+          <p>No agent is waiting for review right now. When one pauses with something for you, it lands here.</p></div>
+      </div>
+    )
+  }
+  const { session, desk } = pick
+  const notes = buildNotes(session)
+  return <ReviewBody session={session} desk={desk} notes={notes} others={waiting.filter(s => s.id !== session.id)} />
+}
+
+// Derive "pins" / notes from the session summary sentences (labeled inferred).
+function buildNotes(session) {
+  const text = clean(session.summary)
+  const parts = text.split(/(?<=[.?!])\s+/).filter(p => p.length > 12).slice(0, 3)
+  if (!parts.length) return [{ n: 1, text: 'Brought this over for your review.', inferred: true }]
+  return parts.map((p, i) => ({ n: i + 1, text: p, inferred: true }))
+}
+
+function ReviewBody({ session, desk, notes, others }) {
+  const [tab, setTab] = useState('preview')
+  const [active, setActive] = useState(null)
+  const [banner, setBanner] = useState(null)
+  const storeKey = `loft-checks-${session.id}`
+  const [checks, setChecks] = useState(() => {
+    try { return JSON.parse(localStorage.getItem(storeKey)) || {} } catch { return {} }
+  })
+  useEffect(() => { try { localStorage.setItem(storeKey, JSON.stringify(checks)) } catch {} }, [checks, storeKey])
+
+  return (
+    <div className="shell review">
+      {/* loft strip */}
+      <div className="review-strip card">
+        <div className="review-windows">{Array.from({ length: 9 }).map((_, i) => <span key={i} className="pane" />)}</div>
+        <div className="review-agent">
+          <div className="review-bubble">
+            <strong>{session.name} brought you something</strong>
+            <div>{clean(session.summary)?.slice(0, 110) || 'Ready for your review before it goes further.'}</div>
+          </div>
+          <Character shirt={session.shirt?.hex} style={session.shirt?.style} name={session.name} />
+        </div>
+      </div>
+
+      <div className="review-grid">
+        <div>
+          <div className="review-head">
+            <div>
+              <div className="eyebrow" style={{ color: 'var(--accent)' }}>
+                {session.artifactUrl ? 'Claude artifact' : 'Worktree diff'} · version {desk.versions} of {desk.versions}
+              </div>
+              <h1 className="serif" style={{ fontSize: 30, marginTop: 4 }}>{titleCase(session.worktree)}</h1>
+            </div>
+            <div className="seg">
+              <button className={tab === 'preview' ? 'on' : ''} onClick={() => setTab('preview')}>Preview</button>
+              <button className={tab === 'changed' ? 'on' : ''} onClick={() => setTab('changed')}>What changed</button>
+            </div>
+          </div>
+
+          {tab === 'preview' ? (
+            <div className="card preview-frame">
+              <div className="browser-bar">
+                <span className="dot home" /><span className="dot home" /><span className="dot home" />
+                <span className="url">{session.artifactUrl || `${session.branch || 'local'} · uncommitted work`}</span>
+                <span className="private">{session.artifactUrl ? 'Private' : 'Local'}</span>
+              </div>
+              <div className="preview-body">
+                {notes.map(nt => (
+                  <button key={nt.n} className={`pin ${active === nt.n ? 'on' : ''}`}
+                          style={{ left: `${18 + nt.n * 16}%`, top: `${20 + nt.n * 18}%` }}
+                          onClick={() => setActive(nt.n)}>{nt.n}</button>
+                ))}
+                {session.artifactUrl
+                  ? <a className="preview-link" href={session.artifactUrl} target="_blank" rel="noreferrer">
+                      Open the artifact ↗<div className="preview-link-sub">{session.artifactUrl}</div></a>
+                  : <div className="preview-diff">
+                      <div className="serif" style={{ fontSize: 22 }}>{titleCase(session.worktree)}</div>
+                      <p style={{ color: 'var(--ink-soft)', marginTop: 8 }}>{clean(session.summary) || 'Work in progress on this branch.'}</p>
+                    </div>}
+              </div>
+            </div>
+          ) : (
+            <div className="card changed-card">
+              {desk.diff ? (
+                <div className="changed-grid">
+                  <div><div className="eyebrow">Lines added</div><div className="serif big">+{desk.diff.added}</div></div>
+                  <div><div className="eyebrow">Files changed</div><div className="serif big">{desk.diff.changed}</div></div>
+                  <div><div className="eyebrow">Lines removed</div><div className="serif big">−{desk.diff.removed}</div></div>
+                </div>
+              ) : <div className="board-empty">No diff available (branch may be at base, or git is unavailable).</div>}
+              <div className="changed-note">Compared against <strong>{desk.branch ? `${desk.branch}` : 'base'}</strong> via git. These are real line counts.</div>
+            </div>
+          )}
+        </div>
+
+        {/* right rail */}
+        <aside className="review-rail">
+          <div className="card rail-card">
+            <div className="rail-agent">
+              <span className="avatar" style={{ background: session.shirt?.hex }}>{session.name?.[0]?.toUpperCase()}</span>
+              <div><strong>{session.name}’s notes</strong>
+                <div className="rail-sub">waiting {relativeTime(session.lastActiveAt)} · {session.model || 'model n/a'}</div></div>
+            </div>
+            {notes.map(nt => (
+              <div key={nt.n} className={`note ${active === nt.n ? 'on' : ''}`} onMouseEnter={() => setActive(nt.n)}>
+                <span className="note-n">{nt.n}</span>
+                <span>{nt.text} {nt.inferred && <em className="inferred">inferred</em>}</span>
+              </div>
+            ))}
+          </div>
+
+          <div className="card rail-card">
+            <div className="eyebrow">Before it goes live</div>
+            {CHECKS.map((c, i) => (
+              <label key={i} className="check">
+                <input type="checkbox" checked={!!checks[i]} onChange={e => setChecks({ ...checks, [i]: e.target.checked })} />
+                <span>{c}</span>
+              </label>
+            ))}
+          </div>
+
+          <div className="card rail-card">
+            <div className="eyebrow">Notes for {session.name}</div>
+            <textarea className="notes-box" placeholder="What should change?" />
+            <div className="review-actions">
+              <button className="btn-green" onClick={() => setBanner({ kind: 'ok', text: 'Approved (display-only). The Loft mirrors orca; it does not publish yet.' })}>Approve and publish</button>
+              <button className="btn-plain" onClick={() => setBanner({ kind: 'back', text: 'Sent back (display-only). Wire this to orca in a later phase.' })}>Send back</button>
+            </div>
+            {banner && <div className={`banner ${banner.kind}`}>{banner.text}</div>}
+          </div>
+
+          {others.length > 0 && (
+            <div className="card rail-card">
+              <div className="eyebrow">Also waiting for review</div>
+              {others.slice(0, 5).map(s => (
+                <a key={s.id} className="other-row" href={`#/review/${s.id}`}>
+                  <span className="dot waiting" style={{ background: s.shirt?.hex }} />
+                  <strong>{s.name}</strong>
+                  <span className="other-what">{clean(s.summary)?.slice(0, 32) || s.branch}</span>
+                </a>
+              ))}
+            </div>
+          )}
+        </aside>
+      </div>
+    </div>
+  )
 }

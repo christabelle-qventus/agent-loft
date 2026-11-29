@@ -100,53 +100,49 @@ function baseBranch(repoDir) {
   return null
 }
 
-// List worktrees for every repo under orca/projects, with a diff summary vs base.
-// `cache` (path -> {sha, diff}) lets repeated scans skip re-diffing worktrees
-// whose HEAD hasn't moved — the expensive numstat only runs when the sha changes.
+function diffVsBase(dir, base, cache) {
+  if (!base) return null
+  let sha = null
+  try { sha = git(dir, ['rev-parse', 'HEAD']).trim() } catch { return null }
+  const cached = cache.get(dir)
+  if (cached && cached.sha === sha) return cached.diff
+  let diff = null
+  try {
+    const numstat = git(dir, ['diff', '--numstat', `${base}...HEAD`])
+    const files = numstat.split('\n').filter(Boolean)
+    diff = { added: 0, changed: files.length, removed: 0 }
+    for (const row of files) {
+      const [a, d] = row.split('\t')
+      diff.added += parseInt(a, 10) || 0
+      diff.removed += parseInt(d, 10) || 0
+    }
+  } catch { diff = null }
+  cache.set(dir, { sha, diff })
+  return diff
+}
+
+// List every orca worktree with a diff summary vs its base branch. Each dir
+// under orca/workspaces/<project>/<worktree> is itself a git worktree, so git
+// runs directly in it (orca/projects doesn't always hold the repo). `cache`
+// (path -> {sha, diff}) skips re-diffing worktrees whose HEAD hasn't moved.
 export function readWorktrees(orcaDir, cache = new Map()) {
   const out = []
-  const projectsRoot = path.join(orcaDir, 'projects')
-  let repos = []
-  try { repos = fs.readdirSync(projectsRoot, { withFileTypes: true }) } catch { return out }
-  for (const repo of repos) {
-    if (!repo.isDirectory()) continue
-    const repoDir = path.join(projectsRoot, repo.name)
-    let porcelain
-    try { porcelain = git(repoDir, ['worktree', 'list', '--porcelain']) } catch { continue }
-    const base = baseBranch(repoDir)
-    let cur = {}
-    const entries = []
-    for (const line of porcelain.split('\n')) {
-      if (line.startsWith('worktree ')) { cur = { path: line.slice(9) } }
-      else if (line.startsWith('branch ')) { cur.branch = line.slice(7).replace('refs/heads/', '') }
-      else if (line === '') { if (cur.path) entries.push(cur); cur = {} }
-    }
-    if (cur.path) entries.push(cur)
-    for (const e of entries) {
-      const { project, worktree } = parseCwd(e.path)
-      let diff = null, versions = 1
-      if (base && e.branch && e.branch !== base) {
-        let sha = null
-        try { sha = git(e.path, ['rev-parse', 'HEAD']).trim() } catch { /* ignore */ }
-        const cached = cache.get(e.path)
-        if (sha && cached && cached.sha === sha) {
-          diff = cached.diff
-        } else {
-          try {
-            const numstat = git(e.path, ['diff', '--numstat', `${base}...HEAD`])
-            const files = numstat.split('\n').filter(Boolean)
-            diff = { added: 0, changed: files.length, removed: 0 }
-            for (const row of files) {
-              const [a, d] = row.split('\t')
-              diff.added += parseInt(a, 10) || 0
-              diff.removed += parseInt(d, 10) || 0
-            }
-          } catch { diff = null }
-          if (sha) cache.set(e.path, { sha, diff })
-        }
-      }
-      out.push({ project: repo.name === project ? repo.name : project, worktree,
-                 path: e.path, branch: e.branch || null, base, diff, versions })
+  const wsRoot = path.join(orcaDir, 'workspaces')
+  let projects = []
+  try { projects = fs.readdirSync(wsRoot, { withFileTypes: true }) } catch { return out }
+  for (const proj of projects) {
+    if (!proj.isDirectory() || proj.name.startsWith('.')) continue
+    const projDir = path.join(wsRoot, proj.name)
+    let trees = []
+    try { trees = fs.readdirSync(projDir, { withFileTypes: true }) } catch { continue }
+    for (const t of trees) {
+      if (!t.isDirectory() || t.name.startsWith('.')) continue
+      const dir = path.join(projDir, t.name)
+      let branch = null
+      try { branch = git(dir, ['rev-parse', '--abbrev-ref', 'HEAD']).trim() } catch { continue }
+      const base = baseBranch(dir)
+      const diff = (branch && base && branch !== base) ? diffVsBase(dir, base, cache) : null
+      out.push({ project: proj.name, worktree: t.name, path: dir, branch, base, diff, versions: 1 })
     }
   }
   return out
@@ -185,6 +181,7 @@ export function readMemories(projectsDir) {
     try { files = fs.readdirSync(memDir) } catch { continue }
     for (const f of files) {
       if (!f.endsWith('.md')) continue
+      if (/^(MEMORY|README|INDEX)\.md$/i.test(f)) continue // index files, not memories
       const file = path.join(memDir, f)
       let text, stat
       try { text = fs.readFileSync(file, 'utf8'); stat = fs.statSync(file) } catch { continue }
