@@ -20,9 +20,9 @@ function agentName(worktree, id) {
   return id.slice(0, 8)
 }
 
-export function buildState({ projectsDir, orcaDir, snapshotPath, now = Date.now() }) {
+export function buildState({ projectsDir, orcaDir, snapshotPath, now = Date.now(), worktreeCache }) {
   const rawSessions = readSessions(projectsDir)
-  const worktrees = readWorktrees(orcaDir)
+  const worktrees = readWorktrees(orcaDir, worktreeCache)
   const memories = readMemories(projectsDir)
   const snap = readUsageSnapshot(snapshotPath)
 

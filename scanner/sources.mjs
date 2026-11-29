@@ -101,7 +101,9 @@ function baseBranch(repoDir) {
 }
 
 // List worktrees for every repo under orca/projects, with a diff summary vs base.
-export function readWorktrees(orcaDir) {
+// `cache` (path -> {sha, diff}) lets repeated scans skip re-diffing worktrees
+// whose HEAD hasn't moved — the expensive numstat only runs when the sha changes.
+export function readWorktrees(orcaDir, cache = new Map()) {
   const out = []
   const projectsRoot = path.join(orcaDir, 'projects')
   let repos = []
@@ -124,16 +126,24 @@ export function readWorktrees(orcaDir) {
       const { project, worktree } = parseCwd(e.path)
       let diff = null, versions = 1
       if (base && e.branch && e.branch !== base) {
-        try {
-          const numstat = git(e.path, ['diff', '--numstat', `${base}...HEAD`])
-          const files = numstat.split('\n').filter(Boolean)
-          diff = { added: 0, changed: files.length, removed: 0 }
-          for (const row of files) {
-            const [a, d] = row.split('\t')
-            diff.added += parseInt(a, 10) || 0
-            diff.removed += parseInt(d, 10) || 0
-          }
-        } catch { diff = null }
+        let sha = null
+        try { sha = git(e.path, ['rev-parse', 'HEAD']).trim() } catch { /* ignore */ }
+        const cached = cache.get(e.path)
+        if (sha && cached && cached.sha === sha) {
+          diff = cached.diff
+        } else {
+          try {
+            const numstat = git(e.path, ['diff', '--numstat', `${base}...HEAD`])
+            const files = numstat.split('\n').filter(Boolean)
+            diff = { added: 0, changed: files.length, removed: 0 }
+            for (const row of files) {
+              const [a, d] = row.split('\t')
+              diff.added += parseInt(a, 10) || 0
+              diff.removed += parseInt(d, 10) || 0
+            }
+          } catch { diff = null }
+          if (sha) cache.set(e.path, { sha, diff })
+        }
       }
       out.push({ project: repo.name === project ? repo.name : project, worktree,
                  path: e.path, branch: e.branch || null, base, diff, versions })
