@@ -55,13 +55,16 @@ Three units, each independently testable, talking through `state.json`:
    - Caveat recorded in UI: extra usage is currently `out_of_credits`; the meter
      reflects plan limits, and only updates when some session redraws its line.
 
-3. **Loft UI** (`src/`) — Vite + React, the four screens, all from `state.json`.
+3. **Loft UI** (`src/`) — Vite + React, five screens, all from `state.json`.
+   A global nav carries all five tabs on every screen; the **Review** tab shows a
+   live count badge = number of `waiting` sessions.
    - **The Loft:** room switcher; the illustrated scene (windows, plants, wood
      floor, "You" desk) with characters placed at their desks, shirts colored by
-     branch, a thought bubble on any session flagged `waiting`. Right rail: the
-     focused question with answer affordances (display-only v1), the "IN LINE"
-     queue of waiting sessions, the usage meter. Stat tiles: working now / needs
-     you / done today / spend.
+     branch, a thought bubble on any session flagged `waiting`. **Clicking a
+     thought bubble opens that session's Review desk.** Right rail: the focused
+     question with answer affordances (display-only v1), the "IN LINE" queue of
+     waiting sessions, the usage meter. Stat tiles: working now / needs you /
+     done today / spend.
    - **Team:** card per session/agent with avatar+plant, status chip, branch,
      model, this-week tokens, first-pass %, cost, derived tags. Venture filter
      chips = projects.
@@ -69,6 +72,18 @@ Three units, each independently testable, talking through `state.json`:
      from status + git state.
    - **Insights:** activity heatmap (day×hour from timestamps), spend-by-agent
      bars, today's timeline of session-active windows and where each paused.
+   - **Review desk:** a loft strip up top shows the waiting agent at your desk
+     holding a framed page, thought bubble asking you to look. Below, the thing
+     they built in a browser frame: a published `claude.ai/artifact/...` link if
+     the session logged one, else the worktree's diff. A **What changed** tab
+     maps to `git diff` vs the branch's base (added / changed / removed), and
+     "version N of N" = distinct work sessions on the branch. Numbered pins over
+     the preview tie to the agent's notes (drawn from the session's final
+     assistant summary; labeled when inferred). Right rail: the agent's notes,
+     a local **Before it goes live** checklist (saved to disk, your data), a
+     **Notes for <agent>** box, and **Approve and publish / Send back** buttons
+     (display-only v1, each shows a result banner). Footer: **Also waiting for
+     review** = the other `waiting` sessions, click to switch desks.
 
 ## Aesthetic
 
@@ -87,11 +102,13 @@ Branch→shirt is a fixed hash into that palette so a branch always looks the sa
 ## Non-goals (v1)
 
 - Launching, stopping, or replying to real agents. The Loft *mirrors* orca; it
-  does not drive it. Answer buttons are display-only until a later phase.
+  does not drive it. Answer buttons, and Review's Approve/Send back, are
+  display-only until a later phase.
 - Perfect "waiting" detection. Heuristic only.
 - Any network calls off-machine. Reads local files only.
 
 ## Build order
 
 Scanner (+ fixtures/tests) → prove real `state.json` → watch server + usage
-snapshot hook → UI shell + Loft → Team → Work board → Insights.
+snapshot hook → UI shell + Loft → Team → Work board → Insights → Review desk
+(thought-bubble → Review wiring lands with the Loft and Review screens).
