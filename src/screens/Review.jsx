@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import Character from '../components/Character.jsx'
 import Prose from '../components/Prose.jsx'
+import ReplyBox, { postReply } from '../components/ReplyBox.jsx'
 import { clean, relativeTime, titleCase } from '../lib/format.js'
 
 const CHECKS = [
@@ -155,11 +156,17 @@ function ReviewBody({ session, desk, notes, others }) {
           </div>
 
           <div className="card rail-card">
-            <div className="eyebrow">Notes for {session.name}</div>
-            <textarea className="notes-box" placeholder="What should change?" />
+            <div className="eyebrow">Reply to {session.name}</div>
+            <ReplyBox session={session} />
             <div className="review-actions">
-              <button className="btn-green" onClick={() => setBanner({ kind: 'ok', text: 'Approved (display-only). The Loft mirrors orca; it does not publish yet.' })}>Approve and publish</button>
-              <button className="btn-plain" onClick={() => setBanner({ kind: 'back', text: 'Sent back (display-only). Wire this to orca in a later phase.' })}>Send back</button>
+              <button className="btn-green" onClick={async () => {
+                try { await postReply(session.id, 'Approved by you.', 'approved'); setBanner({ kind: 'ok', text: 'Approved and sent to the worktree (LOFT-INBOX.md). The Loft mirrors orca; it does not publish for you.' }) }
+                catch (e) { setBanner({ kind: 'back', text: 'Could not save: ' + e.message }) }
+              }}>Approve</button>
+              <button className="btn-plain" onClick={async () => {
+                try { await postReply(session.id, 'Sent back for changes.', 'sent-back'); setBanner({ kind: 'back', text: 'Sent back and dropped into the worktree.' }) }
+                catch (e) { setBanner({ kind: 'back', text: 'Could not save: ' + e.message }) }
+              }}>Send back</button>
             </div>
             {banner && <div className={`banner ${banner.kind}`}>{banner.text}</div>}
           </div>

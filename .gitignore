@@ -3,3 +3,4 @@ dist/
 public/state.json
 *.log
 .DS_Store
+LOFT-INBOX.md

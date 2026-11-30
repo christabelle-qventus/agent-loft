@@ -54,7 +54,58 @@ try {
   fs.watch(snapDir, (_e, f) => { if (f === 'usage-snapshot.json') schedule() })
 } catch { /* snapshot may not exist yet */ }
 
+// Find a session's worktree path in the current state (for the inbox drop).
+function deskPathFor(sessionId) {
+  for (const room of state.rooms) {
+    for (const desk of room.desks) {
+      if (desk.sessions.some(s => s.id === sessionId)) return { path: desk.path, name: desk.worktree }
+    }
+  }
+  return null
+}
+
+// Persist a reply and drop it into the worktree so it reaches the workspace.
+function saveReply({ sessionId, text, kind }) {
+  const at = new Date().toISOString()
+  let store = {}
+  try { store = JSON.parse(fs.readFileSync(paths.repliesPath, 'utf8')) } catch { /* new */ }
+  if (!Array.isArray(store[sessionId])) store[sessionId] = []
+  store[sessionId].push({ text, kind: kind || 'reply', at })
+  fs.writeFileSync(paths.repliesPath, JSON.stringify(store, null, 2))
+
+  const desk = deskPathFor(sessionId)
+  if (desk?.path) {
+    try {
+      const line = `\n## From you · ${at}${kind && kind !== 'reply' ? ` (${kind})` : ''}\n\n${text}\n`
+      fs.appendFileSync(path.join(desk.path, 'LOFT-INBOX.md'), line)
+    } catch { /* worktree may be gone */ }
+  }
+  return { at }
+}
+
 const server = http.createServer((req, res) => {
+  if (req.method === 'POST' && req.url === '/api/reply') {
+    let body = ''
+    req.on('data', c => { body += c; if (body.length > 1e6) req.destroy() })
+    req.on('end', () => {
+      try {
+        const { sessionId, text, kind } = JSON.parse(body || '{}')
+        if (!sessionId || !text || !String(text).trim()) {
+          res.writeHead(400, { 'Content-Type': 'application/json' })
+          res.end(JSON.stringify({ error: 'sessionId and text required' }))
+          return
+        }
+        const { at } = saveReply({ sessionId, text: String(text).trim(), kind })
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' })
+        res.end(JSON.stringify({ ok: true, at }))
+        setImmediate(rescan) // refresh state + push SSE so every tab syncs, after responding
+      } catch (e) {
+        res.writeHead(400, { 'Content-Type': 'application/json' })
+        res.end(JSON.stringify({ error: e.message }))
+      }
+    })
+    return
+  }
   if (req.url === '/api/state') {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' })
     res.end(JSON.stringify(state))
