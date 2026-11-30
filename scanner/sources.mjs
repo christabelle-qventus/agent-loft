@@ -35,7 +35,7 @@ export function readSessionFile(file) {
   let cwd = null, branch = null, model = null
   let tokensIn = 0, tokensOut = 0
   let startedAt = null, lastActiveAt = null
-  let lastEventRole = null, artifactUrl = null, summary = null
+  let lastEventRole = null, artifactUrl = null, summary = null, preview = null
   const messages = [] // recent user/assistant turns for the conversation view
 
   const lines = fs.readFileSync(file, 'utf8').split('\n')
@@ -59,9 +59,10 @@ export function readSessionFile(file) {
         // Skip tool-only turns, slash-command noise, and local-command echoes.
         if (t && !/^<(command|local-command|bash)/i.test(t) && t.trim().length > 1) {
           lastEventRole = role
-          messages.push({ role, at: ts || null, text: t.length > 4000 ? t.slice(0, 3997) + '...' : t })
+          messages.push({ role, at: ts || null, text: t.length > 12000 ? t.slice(0, 11997) + '…' : t })
           if (role === 'assistant') {
             summary = t.length > 1200 ? t.slice(0, 1197) + '...' : t
+            preview = t.length > 30000 ? t.slice(0, 30000) + '…' : t // full message for the preview
             const hit = t.match(ARTIFACT_RE)
             if (hit) artifactUrl = hit[0]
           }
@@ -73,7 +74,7 @@ export function readSessionFile(file) {
   }
   const { project, worktree } = parseCwd(cwd)
   return { id, cwd, project, worktree, branch, model, tokensIn, tokensOut,
-           startedAt, lastActiveAt, lastEventRole, artifactUrl, summary,
+           startedAt, lastActiveAt, lastEventRole, artifactUrl, summary, preview,
            messages: messages.slice(-10) }
 }
 

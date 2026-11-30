@@ -55,7 +55,7 @@ export function buildState({ projectsDir, orcaDir, snapshotPath, statusDir, repl
       name: agentName(s.worktree, s.id), shirt, model: s.model, status, waiting,
       startedAt: s.startedAt, lastActiveAt: s.lastActiveAt,
       tokens: { in: s.tokensIn, out: s.tokensOut }, costUsd,
-      artifactUrl: s.artifactUrl, summary: s.summary,
+      artifactUrl: s.artifactUrl, summary: s.summary, preview: s.preview,
       messages: s.messages || [],
       live: live ? {
         model: live.model, modelId: live.modelId, effort: live.effort,

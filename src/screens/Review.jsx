@@ -5,29 +5,21 @@ import ReplyBox, { postReply } from '../components/ReplyBox.jsx'
 import { viewFor } from '../lib/agentView.js'
 import { clean, relativeTime, titleCase } from '../lib/format.js'
 
-// The real recent conversation (agent turns + your replies), newest at the
-// bottom, with an inline composer. This mirrors the live session.
-function Conversation({ session }) {
-  const endRef = useRef(null)
-  const [text, setText] = useState('')
-  const [sending, setSending] = useState(false)
-
+// The real recent conversation: agent turns + your replies, newest at the
+// bottom, scrolling inside its own panel. Mirrors the live session.
+function ConversationThread({ session }) {
+  const threadRef = useRef(null)
   const turns = [
     ...(session.messages || []).map(m => ({ who: m.role, at: m.at, text: m.text })),
     ...(session.replies || []).map(r => ({ who: 'you', at: r.at, text: r.text, kind: r.kind })),
   ].sort((a, b) => new Date(a.at || 0) - new Date(b.at || 0))
 
-  useEffect(() => { endRef.current?.scrollIntoView({ block: 'nearest' }) }, [turns.length])
-
-  const send = async () => {
-    if (!text.trim() || sending) return
-    setSending(true)
-    try { await postReply(session.id, text, 'reply'); setText('') } finally { setSending(false) }
-  }
+  // Scroll the thread to the latest, without moving the page.
+  useEffect(() => { const el = threadRef.current; if (el) el.scrollTop = el.scrollHeight }, [turns.length])
 
   return (
     <div className="card convo-card">
-      <div className="convo-thread">
+      <div className="convo-thread" ref={threadRef}>
         {turns.length === 0 && <div className="board-empty">No recent messages captured for this session yet.</div>}
         {turns.map((t, i) => {
           const mine = t.who === 'user' || t.who === 'you'
@@ -41,18 +33,30 @@ function Conversation({ session }) {
             </div>
           )
         })}
-        <div ref={endRef} />
       </div>
-      <div className="convo-composer">
-        <textarea className="notes-box" placeholder={`Respond to ${session.name}…`}
-                  value={text} onChange={e => setText(e.target.value)}
-                  onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send() }} />
-        <div className="reply-actions-row">
-          <span className="reply-hint">Saved + dropped into the worktree · ⌘⏎ to send · syncs everywhere</span>
-          <button className="btn-dark reply-send" onClick={send} disabled={sending || !text.trim()}>
-            {sending ? 'Sending…' : 'Send'}
-          </button>
-        </div>
+    </div>
+  )
+}
+
+// Persistent respond box at the bottom of the review panel, on every tab.
+function BottomComposer({ session }) {
+  const [text, setText] = useState('')
+  const [sending, setSending] = useState(false)
+  const send = async () => {
+    if (!text.trim() || sending) return
+    setSending(true)
+    try { await postReply(session.id, text, 'reply'); setText('') } finally { setSending(false) }
+  }
+  return (
+    <div className="review-composer">
+      <textarea className="notes-box" placeholder={`Respond to ${session.name}…`}
+                value={text} onChange={e => setText(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send() }} />
+      <div className="reply-actions-row">
+        <span className="reply-hint">Saved + dropped into the worktree · ⌘⏎ to send · syncs everywhere</span>
+        <button className="btn-dark reply-send" onClick={send} disabled={sending || !text.trim()}>
+          {sending ? 'Sending…' : 'Send'}
+        </button>
       </div>
     </div>
   )
@@ -130,7 +134,7 @@ function ReviewBody({ session, desk, notes, others }) {
       </div>
 
       <div className="review-grid">
-        <div>
+        <div className="review-main">
           <div className="review-head">
             <div>
               <div className="eyebrow" style={{ color: 'var(--accent)' }}>
@@ -145,8 +149,9 @@ function ReviewBody({ session, desk, notes, others }) {
             </div>
           </div>
 
+          <div className="review-stage">
           {tab === 'conversation' ? (
-            <Conversation session={session} />
+            <ConversationThread session={session} />
           ) : tab === 'preview' ? (
             <div className="card preview-frame">
               <div className="browser-bar">
@@ -166,8 +171,8 @@ function ReviewBody({ session, desk, notes, others }) {
                       Open the artifact ↗<div className="preview-link-sub">{session.artifactUrl}</div></a>
                   : <div className="preview-diff">
                       <div className="serif preview-doc-title">{titleCase(session.worktree)}</div>
-                      {session.summary
-                        ? <Prose text={session.summary} />
+                      {session.preview
+                        ? <Prose text={session.preview} />
                         : <p style={{ color: 'var(--ink-soft)' }}>Work in progress on this branch.</p>}
                     </div>}
               </div>
@@ -184,6 +189,8 @@ function ReviewBody({ session, desk, notes, others }) {
               <div className="changed-note">Compared against <strong>{desk.branch ? `${desk.branch}` : 'base'}</strong> via git. These are real line counts.</div>
             </div>
           )}
+          </div>
+          <BottomComposer session={session} />
         </div>
 
         {/* right rail */}
