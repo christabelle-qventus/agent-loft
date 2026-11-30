@@ -83,7 +83,7 @@
 @media (max-width: 1080px) { .review-grid { grid-template-columns: 1fr; } }
 
 /* Left column: a fixed-height panel; tab content scrolls, composer pinned. */
-.review-main { display: flex; flex-direction: column; min-width: 0; height: calc(100vh - 300px); min-height: 460px; }
+.review-main { display: flex; flex-direction: column; min-width: 0; height: calc(100vh - 210px); min-height: 640px; }
 .review-stage { flex: 1; min-height: 0; display: flex; }
 .review-stage > .preview-frame,
 .review-stage > .convo-card,
