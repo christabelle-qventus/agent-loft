@@ -1,14 +1,36 @@
+import { useRef, useState } from 'react'
 import Orb from '../components/Orb.jsx'
 import Composer from '../components/Composer.jsx'
 import { buildingView } from '../lib/agentView.js'
 import { ROOMS } from '../config/roster.js'
 import { clean } from '../lib/format.js'
 
+const DEV = import.meta.env.DEV
+
 export default function Room({ state, route }) {
   const id = route.split('/')[1] || ROOMS[0].id
   const rooms = buildingView(state)
   const room = rooms.find(r => r.id === id) || rooms[0]
   const waiting = room.agents.filter(a => a.status === 'needs_you')
+
+  const stageRef = useRef(null)
+  const [drag, setDrag] = useState(null) // {id, x, y} while dragging (dev spot editor)
+
+  const onDown = (e, a) => {
+    if (!DEV) return
+    e.preventDefault()
+    setDrag({ id: a.session.id, x: a.x, y: a.y })
+  }
+  const onMove = (e) => {
+    if (!drag || !stageRef.current) return
+    const r = stageRef.current.getBoundingClientRect()
+    setDrag({ ...drag, x: Math.round(((e.clientX - r.left) / r.width) * 100), y: Math.round(((e.clientY - r.top) / r.height) * 100) })
+  }
+  const onUp = () => {
+    if (!drag) return
+    console.log(`[spot] room="${room.id}" x=${drag.x} y=${drag.y}`)
+    setDrag(null)
+  }
 
   return (
     <div className="room-view">
@@ -21,32 +43,37 @@ export default function Room({ state, route }) {
         </div>
       </div>
 
-      <div className="room-stage">
+      <div className="room-stage" ref={stageRef} onPointerMove={onMove} onPointerUp={onUp} onPointerLeave={onUp}>
         <img className="room-stage-img" src={`/${room.image}`} alt={room.name} />
         <div className="room-frost">
           <div className="serif room-frost-name">{room.name}</div>
           <div className="room-frost-repo">{room.repo}</div>
         </div>
-        {room.agents.map((a, i) => (
-          <div key={i} className="room-orb" style={{ left: `${a.x}%`, top: `${a.y}%` }}>
-            {a.status === 'needs_you' && (
-              <a className="orb-bubble" href={`#/review/${a.session.id}`} style={{ '--c': a.color }}>
-                <strong>{a.name}</strong>
-                <span>{clean(a.session.summary)?.slice(0, 70) || 'Has a question for you.'}</span>
-              </a>
-            )}
-            {(a.status === 'running' || a.status === 'working') && (
-              <span className="orb-pill">{a.name} is working</span>
-            )}
-            <Orb color={a.color} status={a.status} size={74} name={a.name} />
-          </div>
-        ))}
+        {DEV && drag && <div className="spot-readout">x {drag.x} · y {drag.y}</div>}
+        {room.agents.map(a => {
+          const pos = drag && drag.id === a.session.id ? drag : a
+          return (
+            <div key={a.session.id} className={`room-orb ${DEV ? 'draggable' : ''} ${drag?.id === a.session.id ? 'dragging' : ''}`}
+                 style={{ left: `${pos.x}%`, top: `${pos.y}%` }} onPointerDown={(e) => onDown(e, a)}>
+              {a.status === 'needs_you' && !drag && (
+                <a className="orb-bubble" href={`#/review/${a.session.id}`} style={{ '--c': a.color }}>
+                  <strong>{a.name}</strong>
+                  <span>{clean(a.session.summary)?.slice(0, 70) || 'Has a question for you.'}</span>
+                </a>
+              )}
+              {(a.status === 'running' || a.status === 'working') && !drag && (
+                <span className="orb-pill">{a.name} is working</span>
+              )}
+              <Orb color={a.color} status={a.status} size={74} name={a.name} />
+            </div>
+          )
+        })}
       </div>
 
       <div className="shell room-questions">
         {waiting.length === 0 && <div className="board-empty">No open questions in {room.name} right now.</div>}
-        {waiting.map((a, i) => (
-          <div key={i} className="card question-card">
+        {waiting.map((a) => (
+          <div key={a.session.id} className="card question-card">
             <div className="q-head">
               <Orb color={a.color} status="needs_you" size={44} name={a.name} />
               <div>

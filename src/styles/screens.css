@@ -49,6 +49,8 @@
 .task-title { font-size: 14.5px; font-weight: 600; margin: 4px 0 12px; line-height: 1.35; }
 .task-foot { display: flex; align-items: center; justify-content: space-between; }
 .task-agent { display: flex; align-items: center; gap: 7px; font-size: 13px; }
+.task-orb { width: 26px; height: 26px; display: inline-flex; }
+.task-session { color: var(--ink-faint); font-family: ui-monospace, monospace; font-size: 11.5px; }
 .avatar-sm { width: 22px; height: 22px; border-radius: 999px; color: #fff; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
 .task-time { font-size: 12px; color: var(--ink-faint); }
 .board-empty { color: var(--ink-faint); font-size: 13px; padding: 8px 4px; }

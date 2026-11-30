@@ -1,3 +1,36 @@
+/* ---------- App shell + sidebar ---------- */
+.app-shell { display: flex; min-height: 100vh; }
+.sidebar { position: sticky; top: 0; align-self: flex-start; height: 100vh; width: 232px; flex: 0 0 232px; background: var(--sidebar, #fbf9f6); border-right: 1px solid var(--line); display: flex; flex-direction: column; padding: 22px 16px; }
+.app-main { flex: 1; min-width: 0; }
+.app-main > .shell { padding-top: 10px; }
+.sb-brand { display: flex; align-items: center; gap: 11px; padding: 4px 8px 20px; }
+.sb-name { font-size: 20px; }
+.sb-nav { display: flex; flex-direction: column; gap: 3px; }
+.sb-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; color: var(--ink-soft); font-size: 15px; font-weight: 500; }
+.sb-item svg { color: var(--ink-faint); flex: 0 0 auto; }
+.sb-item:hover { background: var(--panel); color: var(--ink); }
+.sb-item.on { background: var(--ink); color: #fff; }
+.sb-item.on svg { color: #fff; }
+.sb-badge { margin-left: auto; background: var(--terracotta); color: #fff; border-radius: 999px; font-size: 12px; min-width: 20px; height: 20px; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center; font-weight: 600; }
+.sb-item.on .sb-badge { background: #fff; color: var(--ink); }
+.sb-foot { margin-top: auto; padding: 10px 12px 2px; }
+@media (max-width: 760px) {
+  .app-shell { flex-direction: column; }
+  .sidebar { width: auto; height: auto; flex-direction: row; align-items: center; gap: 6px; padding: 10px 14px; overflow-x: auto; }
+  .sb-brand { padding: 0 8px 0 0; }
+  .sb-nav { flex-direction: row; }
+  .sb-item span { display: none; }
+  .sb-foot { margin: 0 0 0 auto; }
+}
+
+/* ---------- Trophies ---------- */
+.trophy-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+.trophy-card { display: flex; flex-direction: column; align-items: center; padding: 18px 14px; text-align: center; position: relative; }
+.trophy-rank { position: absolute; top: 12px; left: 14px; font-size: 20px; font-weight: 700; color: var(--ink-soft); }
+.trophy-name { font-size: 18px; margin-top: 8px; }
+.trophy-session { font-size: 12px; color: var(--ink-faint); font-family: ui-monospace, monospace; }
+.trophy-stats { display: flex; gap: 12px; margin-top: 8px; font-size: 13px; color: var(--ink-soft); }
+
 /* ---------- The Building ---------- */
 .building-head { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 14px; }
 .building-meta { display: flex; align-items: center; gap: 10px; }
@@ -66,6 +99,9 @@
 .room-frost-name { font-size: 19px; }
 .room-frost-repo { font-size: 12.5px; color: var(--ink-soft); }
 .room-orb { position: absolute; transform: translate(-50%, -50%); transition: left 1s ease, top 1s ease; display: flex; flex-direction: column; align-items: center; }
+.room-orb.draggable { cursor: grab; }
+.room-orb.dragging { transition: none; cursor: grabbing; z-index: 20; }
+.spot-readout { position: absolute; top: 18px; right: 18px; background: rgba(38,35,31,.82); color: #fff; font-size: 12px; font-family: ui-monospace, monospace; padding: 5px 10px; border-radius: 8px; z-index: 30; }
 .orb-bubble { position: absolute; bottom: 100%; margin-bottom: 4px; width: 190px; background: rgba(255,253,249,.92); backdrop-filter: blur(8px); border: 2px solid var(--c); border-radius: 14px; padding: 9px 12px; box-shadow: var(--shadow); text-align: left; }
 .orb-bubble strong { color: var(--c); display: block; font-size: 12.5px; margin-bottom: 2px; }
 .orb-bubble span { font-size: 12.5px; color: var(--ink); line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }

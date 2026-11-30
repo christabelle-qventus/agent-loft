@@ -1,4 +1,4 @@
-import Nav from './components/Nav.jsx'
+import Sidebar from './components/Sidebar.jsx'
 import { useLoftState } from './lib/useLoftState.js'
 import { useHashRoute } from './lib/useHashRoute.js'
 import Building from './screens/Building.jsx'
@@ -9,6 +9,7 @@ import Insights from './screens/Insights.jsx'
 import Review from './screens/Review.jsx'
 import Library from './screens/Library.jsx'
 import Orbs from './screens/Orbs.jsx'
+import Trophies from './screens/Trophies.jsx'
 
 export default function App() {
   const { state, connected, error } = useLoftState()
@@ -37,13 +38,16 @@ export default function App() {
     review: <Review state={state} route={route} />,
     library: <Library state={state} />,
     orbs: <Orbs />,
+    trophies: <Trophies state={state} />,
   }
 
-  const hideNav = base === 'library' || base === 'room'
+  // Room view and the library are full-bleed with their own chrome.
+  const fullBleed = base === 'library' || base === 'room'
+  if (fullBleed) return screens[base] || screens.building
   return (
-    <>
-      {!hideNav && <Nav route={route} needsYou={state.totals.needsYou} connected={connected} />}
-      {screens[base] || screens.building}
-    </>
+    <div className="app-shell">
+      <Sidebar route={route} needsYou={state.totals.needsYou} connected={connected} />
+      <div className="app-main">{screens[base] || screens.building}</div>
+    </div>
   )
 }
