@@ -11,11 +11,35 @@
 .loft-grid { display: grid; grid-template-columns: 1fr 360px; gap: 22px; align-items: start; }
 @media (max-width: 1080px) { .loft-grid { grid-template-columns: 1fr; } }
 
+/* Full-bleed room: break out of the centered shell to the viewport edges. */
+.loft-fullbleed {
+  position: relative; width: 100vw; left: 50%; right: 50%;
+  margin-left: -50vw; margin-right: -50vw; margin-top: 4px;
+}
+.loft-below { margin-top: 22px; }
+.loft-rail-row {
+  display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 16px;
+  margin-top: 16px; align-items: start;
+}
+@media (max-width: 1000px) { .loft-rail-row { grid-template-columns: 1fr; } }
+
+/* Little figures */
+.figure { display: flex; flex-direction: column; align-items: center; }
+.figure svg { display: block; }
+.nametag {
+  margin-top: 2px; background: #26211c; color: #fff; font-size: 12px;
+  padding: 3px 11px; border-radius: 999px; white-space: nowrap;
+  max-width: 130px; overflow: hidden; text-overflow: ellipsis;
+}
+
 /* Scene: windows band on top, a stage below holding two aligned rows. */
-.loft-scene { position: relative; overflow: hidden; }
+.loft-scene {
+  position: relative; overflow: hidden;
+  border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+}
 .loft-windows {
   position: relative; height: 150px; background: #b5542f;
-  display: flex; gap: 6px; padding: 18px 18px 0;
+  display: flex; gap: 6px; padding: 18px 40px 0;
 }
 .loft-windows .pane {
   flex: 1; background: #dce6e3; border: 3px solid #26211c; border-radius: 2px;
@@ -30,7 +54,7 @@
   min-height: 360px;
 }
 .bubble-row, .char-row {
-  position: absolute; left: 0; right: 0; display: flex; gap: 10px; padding: 0 18px;
+  position: absolute; left: 0; right: 0; display: flex; gap: 10px; padding: 0 40px;
 }
 .bubble-row { top: 16px; align-items: flex-end; }
 .char-row { bottom: 20px; align-items: flex-end; }

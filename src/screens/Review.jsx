@@ -69,7 +69,7 @@ function ReviewBody({ session, desk, notes, others }) {
               <strong>{session.name} brought you something</strong>
               <div className="rb-text">{clean(session.summary) || 'Ready for your review before it goes further.'}</div>
             </div>
-            <Character shirt={session.shirt?.hex} style={session.shirt?.style} name={session.name} />
+            <Character shirt={session.shirt?.hex} seed={session.id} name={session.name} pose="wait" scale={0.8} />
           </div>
         </div>
       </div>

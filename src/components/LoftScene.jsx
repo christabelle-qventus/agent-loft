@@ -1,21 +1,19 @@
 import Character from './Character.jsx'
 import { clean } from '../lib/format.js'
 
-// The illustrated studio. Bubbles and characters live in two separate rows with
-// identical flex columns, so each bubble sits directly above its character and
-// bubbles never overlap or get clipped.
+// The illustrated studio, full width. Bubbles and characters sit in two aligned
+// rows so bubbles never overlap or clip. Pose shows each agent's real state.
 export default function LoftScene({ sessions, onOpenReview }) {
   const visible = [...sessions]
     .filter(s => s.status !== 'gone home')
     .sort((a, b) => (b.waiting - a.waiting) || (a.status === 'working' ? -1 : 0))
-    .slice(0, 6)
-  // The first few waiting agents float a full bubble; the rest get a small dot.
-  const bubbleIds = new Set(visible.filter(s => s.waiting).slice(0, 4).map(s => s.id))
+    .slice(0, 10)
+  const bubbleIds = new Set(visible.filter(s => s.waiting).slice(0, 5).map(s => s.id))
 
   return (
-    <div className="loft-scene card">
+    <div className="loft-scene">
       <div className="loft-windows">
-        {Array.from({ length: 11 }).map((_, i) => <span key={i} className="pane" />)}
+        {Array.from({ length: 14 }).map((_, i) => <span key={i} className="pane" />)}
         <div className="plant left">🪴</div>
         <div className="plant right">🪴</div>
       </div>
@@ -33,19 +31,20 @@ export default function LoftScene({ sessions, onOpenReview }) {
               ) : s.waiting ? <span className="mini-bubble" title="Waiting">•••</span> : null}
             </div>
           ))}
-          <div className="cell" />{/* aligns with You */}
+          <div className="cell" />
         </div>
 
         <div className="char-row">
           {visible.map(s => (
             <div key={s.id} className="cell">
-              <Character shirt={s.shirt?.hex} style={s.shirt?.style} name={s.name}
-                         dim={s.status === 'at desk'} />
+              <Character shirt={s.shirt?.hex} seed={s.id} name={s.name}
+                         status={s.status} waiting={s.waiting} scale={0.86}
+                         dim={s.status === 'at desk' && !s.waiting} />
             </div>
           ))}
           <div className="cell you">
             <div className="you-desk" />
-            <Character shirt="#4f5a63" name="You" style="collar" />
+            <Character shirt="#4f5a63" name="You" seed="you" you scale={0.86} />
           </div>
         </div>
       </div>

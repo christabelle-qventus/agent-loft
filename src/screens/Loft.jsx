@@ -19,7 +19,8 @@ export default function Loft({ state }) {
   const greet = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
 
   return (
-    <div className="shell">
+    <>
+      <div className="shell">
       <div className="screen-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 12 }}>
         <div>
           <h1 className="serif">{greet}, Christabelle.</h1>
@@ -43,25 +44,29 @@ export default function Loft({ state }) {
         </div>
       </div>
 
-      <div className="loft-grid">
-        <div>
-          <LoftScene sessions={sessions} onOpenReview={openReview} />
-          <div className="stat-row">
-            <StatTile label="Working now" value={state.totals.workingNow}
-                      sub={`of ${sessions.length} in ${titleCase(room?.project || '')}`} />
-            <StatTile label="Needs you" value={state.totals.needsYou} accent />
-            <StatTile label="Done today" value={`[${state.totals.doneToday}]`} />
-            <StatTile label="Today’s spend" value={`[${money(state.totals.spendUsd)}]`} />
-          </div>
-        </div>
+      </div>
 
-        <aside className="loft-rail">
+      {/* Full-bleed room */}
+      <div className="loft-fullbleed">
+        <LoftScene sessions={sessions} onOpenReview={openReview} />
+      </div>
+
+      <div className="shell loft-below">
+        <div className="stat-row">
+          <StatTile label="Working now" value={state.totals.workingNow}
+                    sub={`of ${sessions.length} in ${titleCase(room?.project || '')}`} />
+          <StatTile label="Needs you" value={state.totals.needsYou} accent />
+          <StatTile label="Done today" value={`[${state.totals.doneToday}]`} />
+          <StatTile label="Today’s spend" value={`[${money(state.totals.spendUsd)}]`}
+                    title="Estimated from tokens used x model price" />
+        </div>
+        <div className="loft-rail-row">
           <FocusCard session={roomWaiting[0] || waiting[0]} onOpenReview={openReview} />
           <InLine waiting={waiting} onOpenReview={openReview} />
           <UsageMeter usage={state.usage} spendUsd={state.totals.spendUsd} />
-        </aside>
+        </div>
       </div>
-    </div>
+    </>
   )
 }
 
