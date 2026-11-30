@@ -247,6 +247,39 @@ export function readStatuses(statusDir) {
   return out
 }
 
+// Read installed skills (name, description, body) from the user and plugin skill
+// dirs. Bounded walk, deduped by name. Skills change rarely, so read once.
+export function readSkills(home) {
+  const roots = [
+    path.join(home, '.claude', 'skills'),
+    path.join(home, '.claude', 'plugins', 'marketplaces'),
+  ]
+  const out = []
+  const seen = new Set()
+  let visited = 0
+  const walk = (dir, depth) => {
+    if (depth > 8 || out.length >= 80 || visited > 20000) return
+    let entries
+    try { entries = fs.readdirSync(dir, { withFileTypes: true }) } catch { return }
+    for (const e of entries) {
+      visited++
+      const p = path.join(dir, e.name)
+      if (e.isDirectory()) { if (e.name !== 'node_modules') walk(p, depth + 1) }
+      else if (e.name === 'SKILL.md') {
+        let text; try { text = fs.readFileSync(p, 'utf8') } catch { continue }
+        const fm = parseFrontmatter(text) || {}
+        const name = fm.name || path.basename(path.dirname(p))
+        if (seen.has(name)) continue
+        seen.add(name)
+        const body = text.replace(/^---[\s\S]*?---\s*/, '').trim()
+        out.push({ id: name, name, description: fm.description || '', body: body.length > 8000 ? body.slice(0, 8000) + '…' : body })
+      }
+    }
+  }
+  roots.forEach(r => walk(r, 0))
+  return out.sort((a, b) => a.name.localeCompare(b.name))
+}
+
 // Read the replies store: { [sessionId]: [{ text, kind, at }] }.
 export function readReplies(repliesPath) {
   try {

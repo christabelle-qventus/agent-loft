@@ -39,11 +39,25 @@
 .newtask:disabled { opacity: .5; }
 .room-filters { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 20px; }
 
-.building-grid { display: grid; grid-template-columns: 1fr 360px; gap: 22px; align-items: start; }
-@media (max-width: 1040px) { .building-grid { grid-template-columns: 1fr; } }
-.room-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.room-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 1200px) { .room-grid-4 { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 900px) { .room-grid-4 { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px) { .room-grid-4 { grid-template-columns: 1fr; } }
+.grid-card { align-self: stretch; }
 
-.room-card { text-align: left; background: var(--card); border: 1px solid var(--line-soft); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); padding: 0; cursor: pointer; transition: transform .12s, box-shadow .12s; }
+.room-card { position: relative; text-align: left; background: var(--card); border: 1px solid var(--line-soft); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); padding: 0; cursor: pointer; transition: transform .12s, box-shadow .12s; }
+.orb-link { cursor: pointer; }
+.orb-link:hover { transform: translateY(-2px); }
+.agent-chip { cursor: pointer; }
+.agent-chip:hover:not(.more) { filter: brightness(.96); }
+
+/* Training Ninja Room card */
+.training-card { cursor: pointer; overflow: hidden; display: flex; flex-direction: column; transition: transform .12s; }
+.training-card:hover { transform: translateY(-2px); }
+.training-art { aspect-ratio: 4/3; background: radial-gradient(circle at 50% 40%, #3a3550, #211c2e); display: flex; align-items: center; justify-content: center; }
+.training-emoji { font-size: 60px; filter: drop-shadow(0 6px 14px rgba(0,0,0,.4)); }
+.training-body { padding: 13px 15px 15px; }
+.training-count { margin-top: 8px; font-size: 12px; color: var(--ink-faint); }
 .room-card:hover { transform: translateY(-2px); }
 .room-card.sel { outline: 2px solid var(--accent); outline-offset: 1px; }
 .room-card.recent { box-shadow: var(--shadow), 0 0 0 2px color-mix(in srgb, var(--terracotta) 55%, transparent); }
@@ -57,6 +71,22 @@
 .recent-name { font-weight: 600; font-size: 14px; }
 .recent-wt { color: var(--ink-faint); font-weight: 400; font-size: 12px; font-family: ui-monospace, monospace; }
 .recent-time { margin-left: auto; color: var(--ink-faint); font-size: 12.5px; white-space: nowrap; }
+.recent-row { cursor: pointer; }
+.recent-row:hover .recent-name { color: var(--accent); }
+
+/* Training screen */
+.training-grid { display: grid; grid-template-columns: 320px 1fr; gap: 20px; align-items: start; }
+@media (max-width: 860px) { .training-grid { grid-template-columns: 1fr; } }
+.skill-list { display: flex; flex-direction: column; gap: 6px; max-height: calc(100vh - 220px); overflow-y: auto; }
+.skill-row { text-align: left; background: var(--card); border: 1px solid var(--line-soft); border-radius: 12px; padding: 11px 14px; cursor: pointer; }
+.skill-row:hover { border-color: var(--line); }
+.skill-row.on { background: var(--ink); }
+.skill-row.on .skill-name, .skill-row.on .skill-desc { color: #fff; }
+.skill-name { font-size: 15px; }
+.skill-desc { font-size: 12.5px; color: var(--ink-soft); margin-top: 2px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.skill-reader { padding: 24px 28px; position: sticky; top: 16px; max-height: calc(100vh - 160px); overflow-y: auto; }
+.skill-title { font-size: 28px; margin: 6px 0 8px; }
+.skill-reader-desc { color: var(--ink-soft); font-size: 15px; margin-bottom: 18px; padding-bottom: 18px; border-bottom: 1px solid var(--line-soft); }
 .room-thumb { position: relative; aspect-ratio: 4 / 3; overflow: hidden; }
 .room-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .room-thumb.dim img { filter: brightness(.7) saturate(.85); }

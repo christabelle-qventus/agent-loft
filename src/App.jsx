@@ -10,6 +10,7 @@ import Review from './screens/Review.jsx'
 import Library from './screens/Library.jsx'
 import Orbs from './screens/Orbs.jsx'
 import Trophies from './screens/Trophies.jsx'
+import Training from './screens/Training.jsx'
 
 export default function App() {
   const { state, connected, error } = useLoftState()
@@ -39,6 +40,7 @@ export default function App() {
     library: <Library state={state} />,
     orbs: <Orbs />,
     trophies: <Trophies state={state} />,
+    training: <Training state={state} />,
   }
 
   // Room view and the library are full-bleed with their own chrome.

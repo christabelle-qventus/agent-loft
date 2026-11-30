@@ -5,8 +5,10 @@ import os from 'node:os'
 import { fileURLToPath } from 'node:url'
 import {
   readSessions, readWorktrees, readMemories, readUsageSnapshot,
-  readStatuses, readReplies, repoNameFor,
+  readStatuses, readReplies, repoNameFor, readSkills,
 } from './sources.mjs'
+
+let SKILLS_CACHE = null // skills change rarely; read once per process
 import { branchShirt, sessionStatus, isWaiting, estimateCost } from './derive.mjs'
 
 function sameDay(iso, now) {
@@ -21,7 +23,8 @@ function agentName(worktree, id) {
   return id.slice(0, 8)
 }
 
-export function buildState({ projectsDir, orcaDir, snapshotPath, statusDir, repliesPath, now = Date.now(), worktreeCache, repoCache = new Map() }) {
+export function buildState({ projectsDir, orcaDir, snapshotPath, statusDir, repliesPath, homeDir, now = Date.now(), worktreeCache, repoCache = new Map() }) {
+  if (SKILLS_CACHE === null && homeDir) { try { SKILLS_CACHE = readSkills(homeDir) } catch { SKILLS_CACHE = [] } }
   const rawSessions = readSessions(projectsDir)
   const worktrees = readWorktrees(orcaDir, worktreeCache)
   const memories = readMemories(projectsDir)
@@ -136,7 +139,7 @@ export function buildState({ projectsDir, orcaDir, snapshotPath, statusDir, repl
   return {
     generatedAt: new Date(now).toISOString(),
     usage,
-    rooms, library,
+    rooms, library, skills: SKILLS_CACHE || [],
     insights: { hourHistogram, spend },
     totals,
   }
@@ -152,6 +155,7 @@ if (isMain) {
     snapshotPath: path.join(home, '.claude', 'usage-snapshot.json'),
     statusDir: path.join(home, '.claude', 'loft-status'),
     repliesPath: path.join(home, '.claude', 'loft-replies.json'),
+    homeDir: home,
     now: Date.now(),
   })
   const outDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public')

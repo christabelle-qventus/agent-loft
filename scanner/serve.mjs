@@ -14,6 +14,7 @@ const paths = {
   snapshotPath: path.join(home, '.claude', 'usage-snapshot.json'),
   statusDir: path.join(home, '.claude', 'loft-status'),
   repliesPath: path.join(home, '.claude', 'loft-replies.json'),
+  homeDir: home,
   attachmentsDir: path.join(home, '.claude', 'loft-attachments'),
 }
 fs.mkdirSync(paths.attachmentsDir, { recursive: true })

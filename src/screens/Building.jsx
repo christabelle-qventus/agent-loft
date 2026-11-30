@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import Orb from '../components/Orb.jsx'
 import { buildingView, recentAgents } from '../lib/agentView.js'
-import { money, clean, relativeTime } from '../lib/format.js'
+import { money, relativeTime } from '../lib/format.js'
 
 const FILTERS = [
   { id: 'all', label: 'All rooms' },
@@ -14,21 +14,96 @@ const BADGE = {
   lights_on: { label: 'Lights on', cls: 'badge-on' },
   lights_low: { label: 'Lights low', cls: 'badge-low' },
 }
+const go = (hash) => { window.location.hash = hash }
+const openChat = (e, a) => { e.stopPropagation(); go(`#/review/${a.session.id}`) }
+
+function RoomCard({ room, recent }) {
+  return (
+    <div className={`room-card ${recent ? 'recent' : ''}`} role="link" tabIndex={0}
+         onClick={() => go(`#/room/${room.id}`)}
+         onKeyDown={e => { if (e.key === 'Enter') go(`#/room/${room.id}`) }}>
+      <div className={`room-thumb ${room.roomStatus === 'lights_low' ? 'dim' : ''}`}>
+        <img src={`/${room.image}`} alt={room.name} loading="lazy" />
+        <span className={`room-badge ${BADGE[room.roomStatus].cls}`}>{BADGE[room.roomStatus].label}</span>
+        {recent && <span className="recent-chip">Active {relativeTime(room.lastActiveAt)}</span>}
+        <div className="room-orbs">
+          {room.agents.slice(0, 5).map((a, i) => (
+            <span key={i} className="orb-link" onClick={e => openChat(e, a)} title={`Open ${a.name}`}>
+              <Orb color={a.color} status={a.status} size={34} name={a.name} />
+            </span>
+          ))}
+        </div>
+      </div>
+      <div className="room-meta">
+        <div className="room-name serif">{room.name}</div>
+        <div className="room-repo">{room.repo}</div>
+        <div className="room-chips">
+          {room.agents.slice(0, 4).map((a, i) => (
+            <span key={i} className="agent-chip" style={{ '--c': a.color }} onClick={e => openChat(e, a)}>{a.name}</span>
+          ))}
+          {room.agents.length > 4 && <span className="agent-chip more">+{room.agents.length - 4}</span>}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function RecentCard({ recents }) {
+  return (
+    <div className="card recent-agents grid-card">
+      <div className="eyebrow">Recently active</div>
+      {recents.length === 0 && <div className="board-empty">Quiet right now.</div>}
+      {recents.map((a, i) => (
+        <div key={i} className="recent-row" onClick={() => go(`#/review/${a.session.id}`)}>
+          <Orb color={a.color} status={a.status === 'offline' ? 'idle' : a.status} size={30} name={a.name} />
+          <span className="recent-name">{a.name} <span className="recent-wt">{a.session.worktree}</span></span>
+          <span className="recent-time">{relativeTime(a.session.lastActiveAt)}</span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function TrainingCard({ count }) {
+  return (
+    <div className="card training-card grid-card" role="link" tabIndex={0}
+         onClick={() => go('#/training')} onKeyDown={e => { if (e.key === 'Enter') go('#/training') }}>
+      <div className="training-art"><span className="training-emoji">🥷</span></div>
+      <div className="training-body">
+        <div className="room-name serif">Training Ninja Room</div>
+        <div className="room-repo">Skills to read · no agents</div>
+        <div className="training-count">{count} skills</div>
+      </div>
+    </div>
+  )
+}
 
 export default function Building({ state }) {
   const rooms = buildingView(state)
   const [filter, setFilter] = useState('all')
-  const [selId, setSelId] = useState(rooms.find(r => r.roomStatus === 'needs_you')?.id || rooms[0]?.id)
-
   const recents = recentAgents(state, 5)
-  // Most-recently-active rooms get highlighted; the newest two are "recent".
+  const skillCount = (state.skills || []).length
+
   const recentRoomIds = new Set(
     [...rooms].filter(r => r.lastActiveAt).sort((a, b) => b.lastActiveAt.localeCompare(a.lastActiveAt)).slice(0, 2).map(r => r.id)
   )
   const byRecency = (a, b) => (b.roomStatus === 'needs_you') - (a.roomStatus === 'needs_you') || (b.lastActiveAt || '').localeCompare(a.lastActiveAt || '')
   const shown = rooms.filter(r => filter === 'all' || r.roomStatus === filter).sort(byRecency)
-  const sel = rooms.find(r => r.id === selId) || rooms[0]
-  const waiting = rooms.flatMap(r => r.agents.filter(a => a.status === 'needs_you').map(a => ({ ...a, room: r })))
+
+  // Grid: rooms, with the Recently active card at slot 4 and Training at slot 8.
+  const cells = []
+  let ri = 0
+  while (ri < shown.length || cells.length < shown.length + 2) {
+    const pos = cells.length
+    if (pos === 3) cells.push({ type: 'recent' })
+    else if (pos === 7) cells.push({ type: 'training' })
+    else if (ri < shown.length) cells.push({ type: 'room', room: shown[ri++] })
+    else break
+  }
+  if (!cells.some(c => c.type === 'recent')) cells.push({ type: 'recent' })
+  if (!cells.some(c => c.type === 'training')) cells.push({ type: 'training' })
+
+  const waiting = rooms.flatMap(r => r.agents.filter(a => a.status === 'needs_you'))
   const hour = new Date(state.generatedAt).getHours()
   const greet = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
 
@@ -51,85 +126,12 @@ export default function Building({ state }) {
         ))}
       </div>
 
-      <div className="building-grid">
-        <div className="room-cards">
-          {shown.map(room => (
-            <button key={room.id} className={`room-card ${selId === room.id ? 'sel' : ''} ${recentRoomIds.has(room.id) ? 'recent' : ''}`} onClick={() => setSelId(room.id)}>
-              <div className={`room-thumb ${room.roomStatus === 'lights_low' ? 'dim' : ''}`}>
-                <img src={`/${room.image}`} alt={room.name} loading="lazy" />
-                <span className={`room-badge ${BADGE[room.roomStatus].cls}`}>{BADGE[room.roomStatus].label}</span>
-                {recentRoomIds.has(room.id) && <span className="recent-chip">Active {relativeTime(room.lastActiveAt)}</span>}
-                <div className="room-orbs">
-                  {room.agents.slice(0, 5).map((a, i) => <Orb key={i} color={a.color} status={a.status} size={34} name={a.name} />)}
-                </div>
-              </div>
-              <div className="room-meta">
-                <div className="room-name serif">{room.name}</div>
-                <div className="room-repo">{room.repo}</div>
-                <div className="room-chips">
-                  {room.agents.slice(0, 4).map((a, i) => (
-                    <span key={i} className="agent-chip" style={{ '--c': a.color }}>{a.name}</span>
-                  ))}
-                  {room.agents.length > 4 && <span className="agent-chip more">+{room.agents.length - 4}</span>}
-                </div>
-              </div>
-            </button>
-          ))}
-        </div>
-
-        <aside className="building-rail">
-          {recents.length > 0 && (
-            <div className="card recent-agents">
-              <div className="eyebrow">Recently active</div>
-              {recents.map((a, i) => (
-                <a key={i} className="recent-row" href={`#/review/${a.session.id}`}>
-                  <Orb color={a.color} status={a.status === 'offline' ? 'idle' : a.status} size={30} name={a.name} />
-                  <span className="recent-name">{a.name} <span className="recent-wt">{a.session.worktree}</span></span>
-                  <span className="recent-time">{relativeTime(a.session.lastActiveAt)}</span>
-                </a>
-              ))}
-            </div>
-          )}
-          {sel && (
-            <div className="card room-detail">
-              <div className={`room-detail-img ${sel.roomStatus === 'lights_low' ? 'dim' : ''}`}>
-                <img src={`/${sel.image}`} alt={sel.name} />
-                <span className={`room-badge ${BADGE[sel.roomStatus].cls}`}>{BADGE[sel.roomStatus].label}</span>
-              </div>
-              <div className="room-detail-body">
-                <div className="serif room-detail-name">{sel.name}</div>
-                <div className="room-repo">{sel.repo}</div>
-                <div className="room-agent-list">
-                  {sel.agents.length === 0 && <div className="board-empty">Quiet. No agents here right now.</div>}
-                  {sel.agents.map((a, i) => (
-                    <div key={i} className="room-agent">
-                      <Orb color={a.color} status={a.status} size={40} name={a.name} />
-                      <div>
-                        <div className="ra-name">{a.name} <span className="ra-session">{a.session.worktree}</span></div>
-                        <div className="ra-task">{a.status === 'needs_you' ? clean(a.session.summary)?.slice(0, 80) : a.status.replace('_', ' ')}</div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <a className="btn-dark walk-in" href={`#/room/${sel.id}`}>Walk into this room</a>
-              </div>
-            </div>
-          )}
-
-          {waiting.length > 0 && (
-            <div className="card needs-list">
-              <div className="eyebrow">Needs you</div>
-              {waiting.slice(0, 6).map((a, i) => (
-                <button key={i} className="needs-row" onClick={() => setSelId(a.room.id)}>
-                  <Orb color={a.color} status="needs_you" size={28} name={a.name} />
-                  <span className="needs-name">{a.name}</span>
-                  <span className="needs-what">{clean(a.session.summary)?.slice(0, 36) || a.room.name}</span>
-                  <span className="needs-time">{relativeTime(a.session.lastActiveAt)}</span>
-                </button>
-              ))}
-            </div>
-          )}
-        </aside>
+      <div className="room-grid-4">
+        {cells.map((c, i) => c.type === 'room'
+          ? <RoomCard key={c.room.id} room={c.room} recent={recentRoomIds.has(c.room.id)} />
+          : c.type === 'recent'
+            ? <RecentCard key="recent" recents={recents} />
+            : <TrainingCard key="training" count={skillCount} />)}
       </div>
     </div>
   )
