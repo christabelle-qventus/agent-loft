@@ -70,6 +70,22 @@ export function buildingView(state) {
     const placed = assignSpots(room, list)
     const needsYou = list.some(a => a.status === 'needs_you')
     const awake = list.some(a => a.status !== 'offline')
-    return { ...room, agents: placed, roomStatus: needsYou ? 'needs_you' : awake ? 'lights_on' : 'lights_low' }
+    const lastActiveAt = list.reduce((m, a) => (a.session.lastActiveAt || '') > m ? a.session.lastActiveAt : m, '')
+    return { ...room, agents: placed, roomStatus: needsYou ? 'needs_you' : awake ? 'lights_on' : 'lights_low', lastActiveAt }
   })
+}
+
+// The most recently used agents (one per worktree), newest first.
+export function recentAgents(state, limit = 5) {
+  const sessions = state.rooms.flatMap(r => r.desks.flatMap(d => d.sessions))
+  const byWt = new Map()
+  for (const s of sessions) {
+    const key = `${s.repo || s.project}::${s.worktree}`
+    const prev = byWt.get(key)
+    if (!prev || (s.lastActiveAt || '') > (prev.lastActiveAt || '')) byWt.set(key, s)
+  }
+  return [...byWt.values()]
+    .sort((a, b) => (b.lastActiveAt || '').localeCompare(a.lastActiveAt || ''))
+    .slice(0, limit)
+    .map(s => ({ ...viewFor(s), session: s }))
 }

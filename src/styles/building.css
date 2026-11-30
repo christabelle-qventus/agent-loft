@@ -46,6 +46,17 @@
 .room-card { text-align: left; background: var(--card); border: 1px solid var(--line-soft); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); padding: 0; cursor: pointer; transition: transform .12s, box-shadow .12s; }
 .room-card:hover { transform: translateY(-2px); }
 .room-card.sel { outline: 2px solid var(--accent); outline-offset: 1px; }
+.room-card.recent { box-shadow: var(--shadow), 0 0 0 2px color-mix(in srgb, var(--terracotta) 55%, transparent); }
+.recent-chip { position: absolute; top: 12px; right: 12px; font-size: 11.5px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: rgba(38,35,31,.78); color: #fff; backdrop-filter: blur(6px); }
+
+/* Recently active agents panel */
+.recent-agents { padding: 16px 18px; }
+.recent-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 2px; border-bottom: 1px solid var(--line-soft); }
+.recent-row:last-child { border-bottom: none; }
+.recent-row .orb { flex: 0 0 auto; }
+.recent-name { font-weight: 600; font-size: 14px; }
+.recent-wt { color: var(--ink-faint); font-weight: 400; font-size: 12px; font-family: ui-monospace, monospace; }
+.recent-time { margin-left: auto; color: var(--ink-faint); font-size: 12.5px; white-space: nowrap; }
 .room-thumb { position: relative; aspect-ratio: 4 / 3; overflow: hidden; }
 .room-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .room-thumb.dim img { filter: brightness(.7) saturate(.85); }
