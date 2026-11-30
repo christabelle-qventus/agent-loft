@@ -5,6 +5,7 @@ import './styles/theme.css'
 import './styles/loft.css'
 import './styles/screens.css'
 import './styles/orb.css'
+import './styles/building.css'
 
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>

@@ -1,7 +1,7 @@
 import Sprout from './Sprout.jsx'
 
 const TABS = [
-  { id: 'loft', label: 'The Loft' },
+  { id: 'building', label: 'Building' },
   { id: 'team', label: 'Team' },
   { id: 'board', label: 'Work board' },
   { id: 'insights', label: 'Insights' },
@@ -10,7 +10,7 @@ const TABS = [
 
 // Sub-label under "Agent HQ" per screen.
 const SUBS = {
-  loft: 'The Loft, your studio',
+  building: 'The Building',
   team: 'Team',
   board: 'Work board | this week',
   insights: 'Insights | last 7 days',
@@ -23,7 +23,7 @@ export default function Nav({ route, needsYou = 0, connected }) {
   return (
     <nav className="nav">
       <div className="nav-inner">
-        <a className="brand" href="#/loft">
+        <a className="brand" href="#/building">
           <Sprout />
           <div>
             <div className="serif name">Agent HQ</div>

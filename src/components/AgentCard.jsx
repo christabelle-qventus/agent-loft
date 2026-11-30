@@ -1,4 +1,4 @@
-import Critter from './Critter.jsx'
+import Orb from './Orb.jsx'
 import { viewFor } from '../lib/agentView.js'
 import { kTokens, money, relativeTime, titleCase, STATUS_LABEL } from '../lib/format.js'
 
@@ -15,13 +15,13 @@ export default function AgentCard({ session }) {
   return (
     <div className="card agent-card">
       <div className="agent-portrait">
-        <Critter animal={v.animal} status={v.status} prop={v.prop} size={118} />
+        <Orb color={v.color} status={v.status} size={104} name={v.name} />
       </div>
       <div className="agent-body">
         <div className="agent-head">
           <div>
-            <div className="serif agent-name">{session.name}</div>
-            <div className="agent-role">{v.persona.role} · {titleCase(session.project)}</div>
+            <div className="serif agent-name">{v.name} <span className="agent-session">{session.worktree}</span></div>
+            <div className="agent-role">{v.role} · {titleCase(session.project)}</div>
           </div>
           <span className={`chip status-${chipClass}`}>
             <span className={`dot ${chipClass}`} /> {session.waiting ? 'Has a question' : STATUS_LABEL[session.status]}

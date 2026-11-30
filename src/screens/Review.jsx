@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import Critter from '../components/Critter.jsx'
+import Orb from '../components/Orb.jsx'
 import Prose from '../components/Prose.jsx'
 import Composer from '../components/Composer.jsx'
 import ReplyBox, { postReply } from '../components/ReplyBox.jsx'
@@ -125,7 +125,7 @@ function ReviewBody({ session, desk, notes, others }) {
               <strong>{session.name} brought you something</strong>
               <div className="rb-text">{clean(session.summary) || 'Ready for your review before it goes further.'}</div>
             </div>
-            <Critter animal={viewFor(session).animal} status="needs_input" prop={viewFor(session).prop} name={session.name} size={118} />
+            <Orb color={viewFor(session).color} status="needs_you" name={session.name} size={96} />
           </div>
         </div>
       </div>
