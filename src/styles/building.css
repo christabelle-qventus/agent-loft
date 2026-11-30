@@ -102,6 +102,10 @@
 .room-orb.draggable { cursor: grab; }
 .room-orb.dragging { transition: none; cursor: grabbing; z-index: 20; }
 .spot-readout { position: absolute; top: 18px; right: 18px; background: rgba(38,35,31,.82); color: #fff; font-size: 12px; font-family: ui-monospace, monospace; padding: 5px 10px; border-radius: 8px; z-index: 30; }
+.room-overflow { position: absolute; bottom: 18px; right: 18px; z-index: 15; }
+.overflow-chip { background: rgba(255,253,249,.92); backdrop-filter: blur(6px); border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 600; color: var(--ink); box-shadow: var(--shadow); }
+.overflow-list { position: absolute; bottom: 100%; right: 0; margin-bottom: 8px; width: 240px; background: rgba(255,253,249,.96); backdrop-filter: blur(8px); border: 1px solid var(--line); border-radius: 14px; padding: 10px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 8px; }
+.overflow-item { display: flex; align-items: center; gap: 9px; font-size: 13.5px; }
 .orb-bubble { position: absolute; bottom: 100%; margin-bottom: 4px; width: 190px; background: rgba(255,253,249,.92); backdrop-filter: blur(8px); border: 2px solid var(--c); border-radius: 14px; padding: 9px 12px; box-shadow: var(--shadow); text-align: left; }
 .orb-bubble strong { color: var(--c); display: block; font-size: 12.5px; margin-bottom: 2px; }
 .orb-bubble span { font-size: 12.5px; color: var(--ink); line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }

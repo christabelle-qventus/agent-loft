@@ -1,4 +1,8 @@
 import { money, titleCase, relativeTime } from '../lib/format.js'
+import { personaFor } from '../config/roster.js'
+import { viewFor } from '../lib/agentView.js'
+
+const colorFor = (worktree) => personaFor({ worktree }).color
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
@@ -40,7 +44,7 @@ export function SpendBars({ spend }) {
         {top.map(s => (
           <div key={s.name} className="bar-row">
             <span className="bar-name">{s.name}</span>
-            <span className="bar-track"><span className="bar-fill" style={{ width: `${(s.usd / max) * 100}%` }} /></span>
+            <span className="bar-track"><span className="bar-fill" style={{ width: `${(s.usd / max) * 100}%`, background: colorFor(s.name) }} /></span>
             <span className="bar-val">[{money(s.usd)}]</span>
           </div>
         ))}
@@ -72,7 +76,7 @@ export function Timeline({ sessions }) {
             <div key={s.id} className="tl-row">
               <span className="tl-name">{s.name}</span>
               <span className="tl-track">
-                <span className="tl-bar" style={{ left: `${l}%`, width: `${w}%`, background: s.shirt?.hex }} />
+                <span className="tl-bar" style={{ left: `${l}%`, width: `${w}%`, background: viewFor(s).color }} />
                 {s.waiting && <span className="tl-pause" style={{ left: `calc(${l + w}% - 6px)` }} />}
               </span>
             </div>

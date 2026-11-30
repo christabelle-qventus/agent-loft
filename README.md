@@ -1,16 +1,10 @@
-# The Loft
+# Agent HQ
 
-A cozy, live dashboard that mirrors your real Claude Code agents, worktrees,
-memories, and usage as characters in illustrated studio "rooms".
-
-- **project / repo → a room** (`catchqa`, `agent-loft`, …)
-- **worktree → a desk**, **live session → an agent character**
-- **branch → shirt color + style** (same branch always looks the same)
-- **memories → books on the Library Wall**, **git diff → "What changed"**
-- **statusline → a real 5h / 7d usage-left meter**
-
-It reads local files only. It mirrors orca; it never drives it (all action
-buttons are display-only).
+A dashboard that mirrors your real Claude Code agents as glowing orbs living in
+realistic miniature-diorama rooms. Each orca project is a room; each live
+session is an orb whose colour is its agent persona and whose face and motion
+show its status. When an agent needs you, its orb floats forward with the
+question. It reads your machine; it does not drive it.
 
 ## Run it
 
@@ -19,29 +13,59 @@ the Vite dev server (the UI).
 
 ```sh
 npm install
-npm run serve     # terminal 1 — watch server on :8891
-npm run dev       # terminal 2 — UI on http://localhost:5178
+npm run serve     # terminal 1: watch server on :8891
+npm run dev       # terminal 2: UI on http://localhost:5178
 ```
 
-Open http://localhost:5178. As your sessions change, characters appear, move,
-and raise thought bubbles live.
+Open http://localhost:5178. As your sessions change, orbs move, change
+expression, and raise questions live.
 
 ## Screens
 
-- **The Loft** — the room, characters, thought bubbles, in-line queue, usage meter
-- **Team** — a card per agent with branch, model, tokens, cost
-- **Work board** — Queued / In progress / Needs you / Done
-- **Insights** — activity heatmap, spend-by-agent, today's timeline
-- **Review desk** (`#/review/<sessionId>`) — what an agent built, with the real git diff
-- **The Library Wall** (`#/library`) — memories as books, colored by knowledge type
+- **Building** (home): a card per room with a status badge (Needs you / Lights
+  on / Lights low), agent chips, a selected-room panel, and a cross-room Needs
+  you list.
+- **Room view** (`#/room/<id>`): the room image full width with orbs at their
+  spots, question bubbles, room tabs, and answer cards below.
+- **Team, Work board, Insights, Trophies, Review**: the rest of the shell.
+- **Orb gallery** (`#/orbs`): the cast and all eight statuses.
 
-## Usage meter
+## Add an agent
 
-The real 5h / 7d quota is only handed to your statusline live, so a two-line
-addition to `~/.claude/statusline-command.sh` snapshots it to
-`~/.claude/usage-snapshot.json`, which the scanner reads. Without it, the meter
-falls back to a token-based spend estimate. A backup of the original statusline
-is at `~/.claude/statusline-command.sh.bak-loft`.
+Edit `src/config/agents.json` and add `{ "name", "color", "role" }`. That is all;
+real sessions are assigned personas by a stable hash, so a new persona enters the
+pool automatically. Pin a specific worktree to a persona in
+`src/config/roster.js` (`PERSONA_OVERRIDES`).
+
+## Add a room
+
+1. Generate a 4:3 image in the diorama style and drop it in `public/rooms/`.
+   Prompt: "A realistic miniature diorama of [concept], built like a handmade
+   scale model on a wooden base, cutaway walls, soft warm natural light, real
+   materials and soft shadows, empty with no people, no text, 4:3."
+2. Add an entry to `src/config/rooms.json` (`id`, `name`, `repo`, `image`,
+   `spots`).
+3. Map a real project to it in `roster.js` (`ROOM_BY_PROJECT`).
+
+## Tune spots
+
+Spots are percentages of the room image in `rooms.json`. In dev (`npm run dev`),
+open a Room view and **drag an orb**: its x/y percentages are logged to the
+console and shown in a readout, so you can copy them back into `rooms.json`.
+
+## Usage meter and statusline
+
+The real 5h / 7d quota is only handed to your statusline, so a few lines in
+`~/.claude/statusline-command.sh` snapshot it to `~/.claude/loft-status/` and
+`~/.claude/usage-snapshot.json`, which the scanner reads. A backup of the
+original statusline is at `~/.claude/statusline-command.sh.bak-loft`.
+
+## Replies
+
+From the Review desk you can answer an agent: the message is saved, synced to
+every open tab over SSE, and dropped into that worktree as `LOFT-INBOX.md`
+(images go to `.loft-inbox/`). It is a message hand-off to the workspace, not
+remote keystrokes into a running CLI.
 
 ## Tests
 
@@ -51,7 +75,9 @@ npm test          # scanner unit tests (node:test)
 
 ## Layout
 
-- `scanner/` — `sources.mjs` (readers), `derive.mjs` (pure transforms),
-  `scan.mjs` (buildState + CLI), `serve.mjs` (watch + SSE)
-- `src/` — React UI: `screens/`, `components/`, `lib/`, `styles/`
-- `docs/superpowers/` — the design spec and implementation plan
+- `scanner/` — sources, derivations, buildState + CLI, watch server
+- `src/config/` — `agents.json`, `rooms.json`, `roster.js`
+- `src/lib/orb.js` — the orb SVG generator; `agentView.js` — status + room grouping
+- `src/components/Orb.jsx`, `src/screens/` — the UI
+- `docs/superpowers/` — the design spec and plan
+- `handoff/` — the v2 brief and reference assets
