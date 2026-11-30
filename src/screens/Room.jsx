@@ -13,9 +13,11 @@ export default function Room({ state, route }) {
   const room = rooms.find(r => r.id === id) || rooms[0]
   const waiting = room.agents.filter(a => a.status === 'needs_you')
 
-  const MAX_ORBS = 7
-  const visibleAgents = room.agents.slice(0, MAX_ORBS)
-  const overflow = room.agents.slice(MAX_ORBS)
+  const awake = room.agents.filter(a => !a.small)
+  const asleep = room.agents.filter(a => a.small)
+  const MAX_SLEEP = 14
+  const visibleAgents = [...awake, ...asleep.slice(0, MAX_SLEEP)]
+  const overflow = asleep.slice(MAX_SLEEP)
   const [showMore, setShowMore] = useState(false)
 
   const stageRef = useRef(null)
@@ -61,7 +63,7 @@ export default function Room({ state, route }) {
         {DEV && drag && <div className="spot-readout">x {drag.x} · y {drag.y}</div>}
         {overflow.length > 0 && (
           <div className="room-overflow">
-            <button className="overflow-chip" onClick={() => setShowMore(v => !v)}>+{overflow.length} more</button>
+            <button className="overflow-chip" onClick={() => setShowMore(v => !v)}>+{overflow.length} asleep</button>
             {showMore && (
               <div className="overflow-list">
                 {overflow.map(a => (
@@ -77,9 +79,9 @@ export default function Room({ state, route }) {
         {visibleAgents.map(a => {
           const pos = drag && drag.id === a.session.id ? drag : a
           return (
-            <div key={a.session.id} className={`room-orb clickable ${DEV ? 'draggable' : ''} ${drag?.id === a.session.id ? 'dragging' : ''}`}
+            <div key={a.session.id} className={`room-orb clickable ${a.small ? 'asleep' : ''} ${DEV ? 'draggable' : ''} ${drag?.id === a.session.id ? 'dragging' : ''}`}
                  style={{ left: `${pos.x}%`, top: `${pos.y}%` }} onPointerDown={(e) => onDown(e, a)}
-                 onClick={() => onOrbClick(a)} title={`Open ${a.name}`}>
+                 onClick={() => onOrbClick(a)} title={`${a.name} · ${a.session.worktree}`}>
               {a.status === 'needs_you' && !drag && (
                 <a className="orb-bubble" href={`#/review/${a.session.id}`} style={{ '--c': a.color }}>
                   <strong>{a.name}</strong>
@@ -89,7 +91,7 @@ export default function Room({ state, route }) {
               {(a.status === 'running' || a.status === 'working') && !drag && (
                 <span className="orb-pill">{a.name} is working</span>
               )}
-              <Orb color={a.color} status={a.status} size={74} name={a.name} />
+              <Orb color={a.color} status={a.small ? 'offline' : a.status} size={a.small ? 42 : 74} name={a.name} />
             </div>
           )
         })}

@@ -20,42 +20,56 @@ export function viewFor(session) {
 }
 
 // Which spot group a status prefers.
-const SPOT_GROUP = { needs_you: 'needs_you', running: 'working', working: 'working', idle: 'idle', offline: 'idle', thinking: 'working', done: 'working', error: 'working' }
+const SPOT_GROUP = { needs_you: 'needs_you', running: 'working', working: 'working', idle: 'idle', thinking: 'working', done: 'working', error: 'working' }
 
-// Place agents on room spots: prefer a free spot matching the status, else the
-// nearest free spot of any type, else stack on the last one.
+// Place agents on room spots. Active agents take their status spots full-size;
+// dormant (offline) agents get helper/idle spots, marked small and asleep. Extra
+// sleepers line up along the bottom of the room.
 function assignSpots(room, agents) {
   const used = new Set()
-  const groups = room.spots || {}
-  const all = Object.values(groups).flat()
-  const take = (list) => {
-    for (let i = 0; i < list.length; i++) { const key = `${list[i].x},${list[i].y}`; if (!used.has(key)) { used.add(key); return list[i] } }
+  const g = room.spots || {}
+  const take = (keys) => {
+    for (const k of keys) for (const p of (g[k] || [])) { const id = `${p.x},${p.y}`; if (!used.has(id)) { used.add(id); return p } }
     return null
   }
-  return agents.map(a => {
-    const pref = groups[SPOT_GROUP[a.status] || 'idle'] || []
-    const spot = take(pref) || take(all) || all[all.length - 1] || { x: 50, y: 60 }
-    return { ...a, x: spot.x, y: spot.y }
-  })
+  const out = []
+  let sleep = 0
+  for (const a of agents) {
+    if (a.status === 'offline') {
+      const p = take(['helpers', 'idle', 'working'])
+      const spot = p || { x: 10 + (sleep % 11) * 7.5, y: 90 }
+      if (!p) sleep++
+      out.push({ ...a, x: spot.x, y: spot.y, small: true })
+    } else {
+      const spot = take([SPOT_GROUP[a.status] || 'idle', 'working', 'idle', 'needs_you', 'helpers']) || { x: 50, y: 62 }
+      out.push({ ...a, x: spot.x, y: spot.y, small: false })
+    }
+  }
+  return out
 }
 
-// Group live sessions into rooms, place them, and compute each room's state.
+// One orb per worktree (its latest session) grouped into rooms by repo. Dormant
+// worktrees stay visible, small and asleep.
 export function buildingView(state) {
   const sessions = state.rooms.flatMap(r => r.desks.flatMap(d => d.sessions))
-    .filter(s => s.status !== 'gone home' || s.waiting)
-  const byRoom = new Map()
+  const byWt = new Map()
   for (const s of sessions) {
-    const rid = roomIdForRepo(repoOf(s))
-    if (!byRoom.has(rid)) byRoom.set(rid, [])
-    byRoom.get(rid).push(s)
+    const key = `${repoOf(s)}::${s.worktree}`
+    const prev = byWt.get(key)
+    if (!prev || (s.lastActiveAt || '') > (prev.lastActiveAt || '')) byWt.set(key, s)
   }
+  const agents = [...byWt.values()].map(s => ({ ...viewFor(s), session: s }))
+  const byRoom = new Map()
+  for (const a of agents) {
+    if (!byRoom.has(a.roomId)) byRoom.set(a.roomId, [])
+    byRoom.get(a.roomId).push(a)
+  }
+  const rank = (a) => a.status === 'needs_you' ? 0 : a.status === 'offline' ? 2 : 1
   return ROOMS.map(room => {
-    const raw = (byRoom.get(room.id) || [])
-      .sort((a, b) => (b.waiting - a.waiting) || (b.status === 'working' ? 1 : -1))
-      .map(s => ({ ...viewFor(s), session: s }))
-    const agents = assignSpots(room, raw)
-    const needsYou = agents.some(a => a.status === 'needs_you')
-    const active = agents.some(a => a.status === 'running' || a.status === 'needs_you')
-    return { ...room, agents, roomStatus: needsYou ? 'needs_you' : active ? 'lights_on' : 'lights_low' }
+    const list = (byRoom.get(room.id) || []).sort((a, b) => rank(a) - rank(b) || (b.session.lastActiveAt || '').localeCompare(a.session.lastActiveAt || ''))
+    const placed = assignSpots(room, list)
+    const needsYou = list.some(a => a.status === 'needs_you')
+    const awake = list.some(a => a.status !== 'offline')
+    return { ...room, agents: placed, roomStatus: needsYou ? 'needs_you' : awake ? 'lights_on' : 'lights_low' }
   })
 }

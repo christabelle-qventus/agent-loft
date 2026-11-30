@@ -99,6 +99,9 @@
 .room-frost-name { font-size: 19px; }
 .room-frost-repo { font-size: 12.5px; color: var(--ink-soft); }
 .room-orb { position: absolute; transform: translate(-50%, -50%); transition: left 1s ease, top 1s ease; display: flex; flex-direction: column; align-items: center; }
+.room-orb { z-index: 5; }
+.room-orb.asleep { z-index: 2; opacity: .9; }
+.room-orb.asleep .nametag { display: none; }
 .room-orb.clickable { cursor: pointer; }
 .room-orb.clickable:hover .orb { filter: drop-shadow(0 2px 8px rgba(0,0,0,.22)); }
 .room-orb.draggable { cursor: grab; }
