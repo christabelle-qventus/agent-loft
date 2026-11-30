@@ -3,6 +3,7 @@ import LoftScene from '../components/LoftScene.jsx'
 import StatTile from '../components/StatTile.jsx'
 import UsageMeter from '../components/UsageMeter.jsx'
 import InLine from '../components/InLine.jsx'
+import LiveStrip from '../components/LiveStrip.jsx'
 import Prose from '../components/Prose.jsx'
 import { money, relativeTime, titleCase } from '../lib/format.js'
 
@@ -52,6 +53,7 @@ export default function Loft({ state }) {
       </div>
 
       <div className="shell loft-below">
+        <LiveStrip sessions={state.rooms.flatMap(r => r.desks).flatMap(d => d.sessions)} />
         <div className="stat-row">
           <StatTile label="Working now" value={state.totals.workingNow}
                     sub={`of ${sessions.length} in ${titleCase(room?.project || '')}`} />
