@@ -5,7 +5,7 @@ import os from 'node:os'
 import { fileURLToPath } from 'node:url'
 import {
   readSessions, readWorktrees, readMemories, readUsageSnapshot,
-  readStatuses, readReplies,
+  readStatuses, readReplies, repoNameFor,
 } from './sources.mjs'
 import { branchShirt, sessionStatus, isWaiting, estimateCost } from './derive.mjs'
 
@@ -21,7 +21,7 @@ function agentName(worktree, id) {
   return id.slice(0, 8)
 }
 
-export function buildState({ projectsDir, orcaDir, snapshotPath, statusDir, repliesPath, now = Date.now(), worktreeCache }) {
+export function buildState({ projectsDir, orcaDir, snapshotPath, statusDir, repliesPath, now = Date.now(), worktreeCache, repoCache = new Map() }) {
   const rawSessions = readSessions(projectsDir)
   const worktrees = readWorktrees(orcaDir, worktreeCache)
   const memories = readMemories(projectsDir)
@@ -51,7 +51,7 @@ export function buildState({ projectsDir, orcaDir, snapshotPath, statusDir, repl
     const costUsd = estimateCost(s)
     const live = statusFor(s.cwd)
     return {
-      id: s.id, project: s.project, worktree: s.worktree, branch: s.branch, cwd: s.cwd,
+      id: s.id, project: s.project, repo: repoNameFor(s.cwd, repoCache), worktree: s.worktree, branch: s.branch, cwd: s.cwd,
       name: agentName(s.worktree, s.id), shirt, model: s.model, status, waiting,
       startedAt: s.startedAt, lastActiveAt: s.lastActiveAt,
       tokens: { in: s.tokensIn, out: s.tokensOut }, costUsd,

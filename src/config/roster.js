@@ -8,14 +8,14 @@ export { AGENTS }
 export const ROOMS = roomsData.rooms || roomsData
 export const ROOMS_BY_ID = Object.fromEntries(ROOMS.map(r => [r.id, r]))
 
-// Map a real orca project to a room. Unlisted projects hash into a room.
-export const ROOM_BY_PROJECT = {
+// Map a real repo to a room. Everyone in the same repo shares a room. Unlisted
+// repos hash into a room.
+export const ROOM_BY_REPO = {
   'agent-loft': 'foundry',
+  'start-loft': 'foundry',
   catchqa: 'penthouse',
-  catchqa_site: 'library',
-  frontend: 'neon-district',
-  'unified-architecture': 'laboratory',
-  'qapi-sparse-trend': 'greenhouse',
+  'catchqa-site': 'creative-studio',
+  catchqa_site: 'creative-studio',
 }
 
 // Pin a specific real worktree to a persona by agent name (lowercase).
@@ -39,6 +39,6 @@ export function personaFor(session) {
   return AGENTS[hash(key) % AGENTS.length]
 }
 
-export function roomIdForProject(project) {
-  return ROOM_BY_PROJECT[project] || ROOMS[hash(project || 'x') % ROOMS.length].id
+export function roomIdForRepo(repo) {
+  return ROOM_BY_REPO[repo] || ROOMS[hash(repo || 'x') % ROOMS.length].id
 }

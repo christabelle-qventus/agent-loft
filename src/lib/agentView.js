@@ -1,4 +1,6 @@
-import { personaFor, roomIdForProject, ROOMS } from '../config/roster.js'
+import { personaFor, roomIdForRepo, ROOMS } from '../config/roster.js'
+
+const repoOf = (s) => s.repo || s.project
 
 // Map the scanner's status + waiting flag to one of the brief's eight statuses.
 export function status8(session) {
@@ -13,7 +15,7 @@ export function viewFor(session) {
   const persona = personaFor(session)
   return {
     persona, name: persona.name, color: persona.color, role: persona.role,
-    status: status8(session), roomId: roomIdForProject(session.project),
+    status: status8(session), roomId: roomIdForRepo(repoOf(session)),
   }
 }
 
@@ -43,7 +45,7 @@ export function buildingView(state) {
     .filter(s => s.status !== 'gone home' || s.waiting)
   const byRoom = new Map()
   for (const s of sessions) {
-    const rid = roomIdForProject(s.project)
+    const rid = roomIdForRepo(repoOf(s))
     if (!byRoom.has(rid)) byRoom.set(rid, [])
     byRoom.get(rid).push(s)
   }

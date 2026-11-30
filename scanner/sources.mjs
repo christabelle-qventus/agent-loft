@@ -102,6 +102,25 @@ function git(cwd, args) {
   return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
 }
 
+// Canonical repo name for a cwd, so every worktree and subdir of one repo lands
+// in the same room. Orca paths use their project segment (no git call); others
+// resolve the shared git dir (worktrees of a repo share it). Cached per cwd.
+export function repoNameFor(cwd, cache = new Map()) {
+  if (!cwd) return '(unknown)'
+  const marker = '/orca/workspaces/'
+  const i = cwd.indexOf(marker)
+  if (i >= 0) return cwd.slice(i + marker.length).split('/').filter(Boolean)[0] || '(unknown)'
+  if (cache.has(cwd)) return cache.get(cwd)
+  let repo
+  try {
+    const common = git(cwd, ['rev-parse', '--path-format=absolute', '--git-common-dir']).trim()
+    const root = common.endsWith('/.git') ? common.slice(0, -5) : path.dirname(common)
+    repo = path.basename(root) || path.basename(cwd)
+  } catch { repo = path.basename(cwd.replace(/\/+$/, '')) || '(unknown)' }
+  cache.set(cwd, repo)
+  return repo
+}
+
 function baseBranch(repoDir) {
   for (const b of ['main', 'master']) {
     try { git(repoDir, ['rev-parse', '--verify', b]); return b } catch { /* try next */ }

@@ -19,23 +19,27 @@ export default function Room({ state, route }) {
   const [showMore, setShowMore] = useState(false)
 
   const stageRef = useRef(null)
-  const [drag, setDrag] = useState(null) // {id, x, y} while dragging (dev spot editor)
+  const movedRef = useRef(false)
+  const pendingRef = useRef(null) // {a, startX, startY} between pointer down and move
+  const [drag, setDrag] = useState(null) // {id, x, y} while dev-dragging a spot
 
-  const onDown = (e, a) => {
-    if (!DEV) return
-    e.preventDefault()
-    setDrag({ id: a.session.id, x: a.x, y: a.y })
-  }
+  const openChat = (a) => { window.location.hash = `#/review/${a.session.id}` }
+  // In dev, a drag edits the spot; a tap still opens the chat (drag starts only
+  // after real movement, so preventDefault never swallows the click).
+  const onDown = (e, a) => { if (DEV) { movedRef.current = false; pendingRef.current = { a, x: e.clientX, y: e.clientY } } }
   const onMove = (e) => {
-    if (!drag || !stageRef.current) return
+    const p = pendingRef.current
+    if (!p || !stageRef.current) return
+    if (!drag && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 5) return
+    movedRef.current = true
     const r = stageRef.current.getBoundingClientRect()
-    setDrag({ ...drag, x: Math.round(((e.clientX - r.left) / r.width) * 100), y: Math.round(((e.clientY - r.top) / r.height) * 100) })
+    setDrag({ id: p.a.session.id, x: Math.round(((e.clientX - r.left) / r.width) * 100), y: Math.round(((e.clientY - r.top) / r.height) * 100) })
   }
   const onUp = () => {
-    if (!drag) return
-    console.log(`[spot] room="${room.id}" x=${drag.x} y=${drag.y}`)
-    setDrag(null)
+    if (drag) console.log(`[spot] room="${room.id}" x=${drag.x} y=${drag.y}`)
+    pendingRef.current = null; setDrag(null)
   }
+  const onOrbClick = (a) => { if (movedRef.current) { movedRef.current = false; return } openChat(a) }
 
   return (
     <div className="room-view">
@@ -73,8 +77,9 @@ export default function Room({ state, route }) {
         {visibleAgents.map(a => {
           const pos = drag && drag.id === a.session.id ? drag : a
           return (
-            <div key={a.session.id} className={`room-orb ${DEV ? 'draggable' : ''} ${drag?.id === a.session.id ? 'dragging' : ''}`}
-                 style={{ left: `${pos.x}%`, top: `${pos.y}%` }} onPointerDown={(e) => onDown(e, a)}>
+            <div key={a.session.id} className={`room-orb clickable ${DEV ? 'draggable' : ''} ${drag?.id === a.session.id ? 'dragging' : ''}`}
+                 style={{ left: `${pos.x}%`, top: `${pos.y}%` }} onPointerDown={(e) => onDown(e, a)}
+                 onClick={() => onOrbClick(a)} title={`Open ${a.name}`}>
               {a.status === 'needs_you' && !drag && (
                 <a className="orb-bubble" href={`#/review/${a.session.id}`} style={{ '--c': a.color }}>
                   <strong>{a.name}</strong>

@@ -34,7 +34,8 @@ function saveImage(sessionId, dataUrl, i) {
 }
 
 const worktreeCache = new Map() // persists across rescans; keyed by worktree path
-let state = buildState({ ...paths, now: Date.now(), worktreeCache })
+const repoCache = new Map() // cwd -> repo name
+let state = buildState({ ...paths, now: Date.now(), worktreeCache, repoCache })
 const clients = new Set()
 
 let scanning = false
@@ -42,7 +43,7 @@ function rescan() {
   if (scanning) { schedule(); return } // coalesce: don't stack slow scans
   scanning = true
   try {
-    state = buildState({ ...paths, now: Date.now(), worktreeCache })
+    state = buildState({ ...paths, now: Date.now(), worktreeCache, repoCache })
     for (const res of clients) {
       res.write('event: updated\n')
       res.write(`data: ${state.generatedAt}\n\n`)
