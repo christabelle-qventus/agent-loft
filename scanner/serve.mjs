@@ -107,7 +107,10 @@ const server = http.createServer((req, res) => {
     return
   }
   if (req.url === '/api/state') {
-    res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' })
+    res.writeHead(200, {
+      'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*',
+      'Cache-Control': 'no-store, no-cache, must-revalidate',
+    })
     res.end(JSON.stringify(state))
     return
   }

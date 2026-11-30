@@ -1,8 +1,61 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import Character from '../components/Character.jsx'
 import Prose from '../components/Prose.jsx'
 import ReplyBox, { postReply } from '../components/ReplyBox.jsx'
 import { clean, relativeTime, titleCase } from '../lib/format.js'
+
+// The real recent conversation (agent turns + your replies), newest at the
+// bottom, with an inline composer. This mirrors the live session.
+function Conversation({ session }) {
+  const endRef = useRef(null)
+  const [text, setText] = useState('')
+  const [sending, setSending] = useState(false)
+
+  const turns = [
+    ...(session.messages || []).map(m => ({ who: m.role, at: m.at, text: m.text })),
+    ...(session.replies || []).map(r => ({ who: 'you', at: r.at, text: r.text, kind: r.kind })),
+  ].sort((a, b) => new Date(a.at || 0) - new Date(b.at || 0))
+
+  useEffect(() => { endRef.current?.scrollIntoView({ block: 'nearest' }) }, [turns.length])
+
+  const send = async () => {
+    if (!text.trim() || sending) return
+    setSending(true)
+    try { await postReply(session.id, text, 'reply'); setText('') } finally { setSending(false) }
+  }
+
+  return (
+    <div className="card convo-card">
+      <div className="convo-thread">
+        {turns.length === 0 && <div className="board-empty">No recent messages captured for this session yet.</div>}
+        {turns.map((t, i) => {
+          const mine = t.who === 'user' || t.who === 'you'
+          return (
+            <div key={i} className={`turn ${mine ? 'mine' : 'theirs'}`}>
+              <div className="turn-who">
+                {t.who === 'assistant' ? session.name : t.who === 'you' ? 'you (from the loft)' : 'you'}
+                {t.kind && t.kind !== 'reply' ? ` · ${t.kind}` : ''} · {relativeTime(t.at)}
+              </div>
+              <div className="turn-body"><Prose text={t.text} /></div>
+            </div>
+          )
+        })}
+        <div ref={endRef} />
+      </div>
+      <div className="convo-composer">
+        <textarea className="notes-box" placeholder={`Respond to ${session.name}…`}
+                  value={text} onChange={e => setText(e.target.value)}
+                  onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send() }} />
+        <div className="reply-actions-row">
+          <span className="reply-hint">Saved + dropped into the worktree · ⌘⏎ to send · syncs everywhere</span>
+          <button className="btn-dark reply-send" onClick={send} disabled={sending || !text.trim()}>
+            {sending ? 'Sending…' : 'Send'}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
 
 const CHECKS = [
   'Every word on the page is mine',
@@ -50,7 +103,7 @@ function buildNotes(session) {
 }
 
 function ReviewBody({ session, desk, notes, others }) {
-  const [tab, setTab] = useState('preview')
+  const [tab, setTab] = useState('conversation')
   const [active, setActive] = useState(null)
   const [banner, setBanner] = useState(null)
   const storeKey = `loft-checks-${session.id}`
@@ -85,12 +138,15 @@ function ReviewBody({ session, desk, notes, others }) {
               <h1 className="serif" style={{ fontSize: 30, marginTop: 4 }}>{titleCase(session.worktree)}</h1>
             </div>
             <div className="seg">
+              <button className={tab === 'conversation' ? 'on' : ''} onClick={() => setTab('conversation')}>Conversation</button>
               <button className={tab === 'preview' ? 'on' : ''} onClick={() => setTab('preview')}>Preview</button>
               <button className={tab === 'changed' ? 'on' : ''} onClick={() => setTab('changed')}>What changed</button>
             </div>
           </div>
 
-          {tab === 'preview' ? (
+          {tab === 'conversation' ? (
+            <Conversation session={session} />
+          ) : tab === 'preview' ? (
             <div className="card preview-frame">
               <div className="browser-bar">
                 <span className="dot home" /><span className="dot home" /><span className="dot home" />

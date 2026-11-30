@@ -56,6 +56,7 @@ export function buildState({ projectsDir, orcaDir, snapshotPath, statusDir, repl
       startedAt: s.startedAt, lastActiveAt: s.lastActiveAt,
       tokens: { in: s.tokensIn, out: s.tokensOut }, costUsd,
       artifactUrl: s.artifactUrl, summary: s.summary,
+      messages: s.messages || [],
       live: live ? {
         model: live.model, modelId: live.modelId, effort: live.effort,
         contextPct: live.contextPct, fiveHourPct: live.fiveHourPct,

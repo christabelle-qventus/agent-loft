@@ -36,6 +36,7 @@ export function readSessionFile(file) {
   let tokensIn = 0, tokensOut = 0
   let startedAt = null, lastActiveAt = null
   let lastEventRole = null, artifactUrl = null, summary = null
+  const messages = [] // recent user/assistant turns for the conversation view
 
   const lines = fs.readFileSync(file, 'utf8').split('\n')
   for (const line of lines) {
@@ -53,20 +54,27 @@ export function readSessionFile(file) {
       tokensIn += u.input_tokens || 0
       tokensOut += u.output_tokens || 0
       const role = m.role || j.type
-      if (role === 'user' || role === 'assistant') lastEventRole = role
-      if (role === 'assistant') {
+      if (role === 'user' || role === 'assistant') {
         const t = textOf(m)
-        if (t) {
-          summary = t.length > 1200 ? t.slice(0, 1197) + '...' : t
-          const hit = t.match(ARTIFACT_RE)
-          if (hit) artifactUrl = hit[0]
+        // Skip tool-only turns, slash-command noise, and local-command echoes.
+        if (t && !/^<(command|local-command|bash)/i.test(t) && t.trim().length > 1) {
+          lastEventRole = role
+          messages.push({ role, at: ts || null, text: t.length > 4000 ? t.slice(0, 3997) + '...' : t })
+          if (role === 'assistant') {
+            summary = t.length > 1200 ? t.slice(0, 1197) + '...' : t
+            const hit = t.match(ARTIFACT_RE)
+            if (hit) artifactUrl = hit[0]
+          }
+        } else if (role === 'user' || role === 'assistant') {
+          lastEventRole = role
         }
       }
     }
   }
   const { project, worktree } = parseCwd(cwd)
   return { id, cwd, project, worktree, branch, model, tokensIn, tokensOut,
-           startedAt, lastActiveAt, lastEventRole, artifactUrl, summary }
+           startedAt, lastActiveAt, lastEventRole, artifactUrl, summary,
+           messages: messages.slice(-10) }
 }
 
 // Read every session under a projects dir (~/.claude/projects).
