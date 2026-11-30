@@ -1,4 +1,5 @@
-import Character from './Character.jsx'
+import Critter from './Critter.jsx'
+import { viewFor } from '../lib/agentView.js'
 import { clean } from '../lib/format.js'
 
 // The illustrated studio, full width. Bubbles and characters sit in two aligned
@@ -35,16 +36,18 @@ export default function LoftScene({ sessions, onOpenReview }) {
         </div>
 
         <div className="char-row">
-          {visible.map(s => (
-            <div key={s.id} className="cell">
-              <Character shirt={s.shirt?.hex} seed={s.id} name={s.name}
-                         status={s.status} waiting={s.waiting} scale={0.86}
-                         dim={s.status === 'at desk' && !s.waiting} />
-            </div>
-          ))}
+          {visible.map(s => {
+            const v = viewFor(s)
+            return (
+              <div key={s.id} className="cell">
+                <Critter animal={v.animal} status={v.status} prop={v.prop}
+                         name={s.name} size={128} label={`${s.name}, ${v.status.replace('_', ' ')}`} />
+              </div>
+            )
+          })}
           <div className="cell you">
             <div className="you-desk" />
-            <Character shirt="#4f5a63" name="You" seed="you" you scale={0.86} />
+            <Critter animal="capybara" status="idle" prop="orange" name="You" size={128} />
           </div>
         </div>
       </div>

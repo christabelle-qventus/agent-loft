@@ -12,7 +12,7 @@ function resetsIn(resetsAt) {
 }
 
 function Meter({ pct, tone = 'ctx' }) {
-  if (pct == null) return <span className="lv-dash">[—]</span>
+  if (pct == null) return <span className="lv-dash">[·]</span>
   const p = Math.max(0, Math.min(100, pct))
   return (
     <span className="lv-meter">

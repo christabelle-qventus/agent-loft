@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from 'react'
-import Character from '../components/Character.jsx'
+import Critter from '../components/Critter.jsx'
 import Prose from '../components/Prose.jsx'
 import ReplyBox, { postReply } from '../components/ReplyBox.jsx'
+import { viewFor } from '../lib/agentView.js'
 import { clean, relativeTime, titleCase } from '../lib/format.js'
 
 // The real recent conversation (agent turns + your replies), newest at the
@@ -123,7 +124,7 @@ function ReviewBody({ session, desk, notes, others }) {
               <strong>{session.name} brought you something</strong>
               <div className="rb-text">{clean(session.summary) || 'Ready for your review before it goes further.'}</div>
             </div>
-            <Character shirt={session.shirt?.hex} seed={session.id} name={session.name} pose="wait" scale={0.8} />
+            <Critter animal={viewFor(session).animal} status="needs_input" prop={viewFor(session).prop} name={session.name} size={118} />
           </div>
         </div>
       </div>

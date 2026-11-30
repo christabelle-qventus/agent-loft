@@ -18,7 +18,7 @@ export function Heatmap({ histogram }) {
               const t = v / max
               const bg = v === 0 ? 'var(--line-soft)'
                 : `color-mix(in srgb, #2f5d4f ${Math.round(18 + t * 82)}%, #e7efe9)`
-              return <span key={h} className="heat-cell" style={{ background: bg }} title={`${DAYS[d]} ${h}:00 — ${v}`} />
+              return <span key={h} className="heat-cell" style={{ background: bg }} title={`${DAYS[d]} ${h}:00 · ${v}`} />
             })}
           </div>
         ))}

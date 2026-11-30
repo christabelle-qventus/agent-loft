@@ -11,7 +11,7 @@ function Bar({ label, remaining }) {
       <div className="usage-track">
         <div className="usage-fill" style={{ width: `${p}%`, background: known ? color : 'transparent' }} />
       </div>
-      <div className="usage-pct">{known ? `${Math.round(p)}%` : '[—]'}</div>
+      <div className="usage-pct">{known ? `${Math.round(p)}%` : '[·]'}</div>
     </div>
   )
 }

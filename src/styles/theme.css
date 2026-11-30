@@ -1,18 +1,20 @@
 :root {
-  --bg: #faf9f5;
-  --panel: #f3f1ea;
-  --card: #ffffff;
-  --ink: #26211c;
-  --ink-soft: #6b6155;
+  --bg: #f3eee7;
+  --panel: #ece6dc;
+  --card: #fffdf9;
+  --ink: #26231f;
+  --ink-soft: #6b6259;
   --ink-faint: #9a9185;
-  --line: #e7e2d8;
-  --line-soft: #efece4;
-  --accent: #2f5d4f;
-  --terracotta: #b5542f;
-  --radius: 16px;
-  --radius-sm: 10px;
-  --shadow: 0 1px 3px rgba(40, 34, 28, 0.07), 0 10px 28px rgba(40, 34, 28, 0.05);
-  --shadow-soft: 0 1px 2px rgba(40, 34, 28, 0.06);
+  --line: #e2dbce;
+  --line-soft: #ece6da;
+  --plum: #3b2633;
+  --accent: #2f5d46;
+  --brick: #a8573f;
+  --terracotta: #c9774f;
+  --radius: 24px;
+  --radius-sm: 14px;
+  --shadow: 0 1px 2px rgba(59, 38, 51, 0.05), 0 12px 34px rgba(59, 38, 51, 0.07);
+  --shadow-soft: 0 1px 2px rgba(59, 38, 51, 0.05);
   --maxw: 1360px;
 }
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -20,7 +22,7 @@ html, body, #root { min-height: 100%; }
 body {
   background: var(--bg);
   color: var(--ink);
-  font-family: "Jost", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
   line-height: 1.5;
 }

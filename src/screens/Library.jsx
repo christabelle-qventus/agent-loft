@@ -60,7 +60,7 @@ export default function Library({ state }) {
               <dl className="detail-rows">
                 <div><dt>Kept by</dt><dd>{titleCase(sel.keptBy)}</dd></div>
                 <div><dt>Written</dt><dd>[{new Date(sel.writtenAt).toLocaleDateString()}]</dd></div>
-                <div><dt>Used in</dt><dd>[— tasks]</dd></div>
+                <div><dt>Used in</dt><dd>[· tasks]</dd></div>
                 <div><dt>Type</dt><dd>{sel.type}</dd></div>
               </dl>
             </div>

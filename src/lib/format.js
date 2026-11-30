@@ -1,7 +1,7 @@
 // Shared display helpers.
 
 export function relativeTime(iso, now = Date.now()) {
-  if (!iso) return '—'
+  if (!iso) return '·'
   const ms = now - new Date(iso).getTime()
   const m = Math.round(ms / 60000)
   if (m < 1) return 'now'
@@ -13,7 +13,7 @@ export function relativeTime(iso, now = Date.now()) {
 }
 
 export function money(n) {
-  if (n == null) return '[—]'
+  if (n == null) return '[·]'
   return `$${n.toFixed(2)}`
 }
 
