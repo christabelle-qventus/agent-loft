@@ -8,6 +8,7 @@ import Insights from './screens/Insights.jsx'
 import Review from './screens/Review.jsx'
 import Library from './screens/Library.jsx'
 import Critters from './screens/Critters.jsx'
+import Orbs from './screens/Orbs.jsx'
 
 export default function App() {
   const { state, connected, error } = useLoftState()
@@ -35,6 +36,7 @@ export default function App() {
     review: <Review state={state} route={route} />,
     library: <Library state={state} />,
     critters: <Critters />,
+    orbs: <Orbs />,
   }
 
   const hideNav = base === 'library'

@@ -4,6 +4,7 @@ import App from './App.jsx'
 import './styles/theme.css'
 import './styles/loft.css'
 import './styles/screens.css'
+import './styles/orb.css'
 
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>
