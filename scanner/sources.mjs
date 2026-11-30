@@ -247,37 +247,50 @@ export function readStatuses(statusDir) {
   return out
 }
 
-// Read installed skills (name, description, body) from the user and plugin skill
-// dirs. Bounded walk, deduped by name. Skills change rarely, so read once.
-export function readSkills(home) {
-  const roots = [
-    path.join(home, '.claude', 'skills'),
-    path.join(home, '.claude', 'plugins', 'marketplaces'),
-  ]
+// Read installed skills (name, description, body, source) from the user, plugin,
+// and your own repo skill dirs. Bounded walk, deduped by name. Read once.
+export function readSkills(home, orcaDir) {
   const out = []
   const seen = new Set()
   let visited = 0
-  const walk = (dir, depth) => {
-    if (depth > 8 || out.length >= 80 || visited > 20000) return
-    let entries
-    try { entries = fs.readdirSync(dir, { withFileTypes: true }) } catch { return }
+  const add = (file, source) => {
+    if (out.length >= 160) return
+    let text; try { text = fs.readFileSync(file, 'utf8') } catch { return }
+    const fm = parseFrontmatter(text) || {}
+    const name = fm.name || path.basename(path.dirname(file))
+    if (seen.has(name)) return
+    seen.add(name)
+    const body = text.replace(/^---[\s\S]*?---\s*/, '').trim()
+    out.push({ id: name, name, description: fm.description || '', source, body: body.length > 14000 ? body.slice(0, 14000) + '…' : body })
+  }
+  const walk = (dir, depth, source) => {
+    if (depth > 8 || out.length >= 160 || visited > 30000) return
+    let entries; try { entries = fs.readdirSync(dir, { withFileTypes: true }) } catch { return }
     for (const e of entries) {
       visited++
       const p = path.join(dir, e.name)
-      if (e.isDirectory()) { if (e.name !== 'node_modules') walk(p, depth + 1) }
-      else if (e.name === 'SKILL.md') {
-        let text; try { text = fs.readFileSync(p, 'utf8') } catch { continue }
-        const fm = parseFrontmatter(text) || {}
-        const name = fm.name || path.basename(path.dirname(p))
-        if (seen.has(name)) continue
-        seen.add(name)
-        const body = text.replace(/^---[\s\S]*?---\s*/, '').trim()
-        out.push({ id: name, name, description: fm.description || '', body: body.length > 8000 ? body.slice(0, 8000) + '…' : body })
+      if (e.isDirectory()) { if (e.name !== 'node_modules') walk(p, depth + 1, source) }
+      else if (e.name === 'SKILL.md') add(p, source)
+    }
+  }
+  // Your repo skills first (so they are not shadowed by a plugin with the same name).
+  if (orcaDir) {
+    for (const base of ['projects', 'workspaces']) {
+      const root = path.join(orcaDir, base)
+      let projs; try { projs = fs.readdirSync(root, { withFileTypes: true }) } catch { continue }
+      for (const pr of projs) {
+        if (!pr.isDirectory()) continue
+        walk(path.join(root, pr.name, '.claude', 'skills'), 0, 'repo')
+        if (base === 'workspaces') {
+          let wts; try { wts = fs.readdirSync(path.join(root, pr.name), { withFileTypes: true }) } catch { continue }
+          for (const w of wts) if (w.isDirectory()) walk(path.join(root, pr.name, w.name, '.claude', 'skills'), 0, 'repo')
+        }
       }
     }
   }
-  roots.forEach(r => walk(r, 0))
-  return out.sort((a, b) => a.name.localeCompare(b.name))
+  walk(path.join(home, '.claude', 'skills'), 0, 'user')
+  walk(path.join(home, '.claude', 'plugins', 'marketplaces'), 0, 'plugin')
+  return out.sort((a, b) => (a.source === 'repo' ? 0 : 1) - (b.source === 'repo' ? 0 : 1) || a.name.localeCompare(b.name))
 }
 
 // Read the replies store: { [sessionId]: [{ text, kind, at }] }.

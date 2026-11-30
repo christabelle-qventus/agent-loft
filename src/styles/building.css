@@ -75,7 +75,18 @@
 .recent-row:hover .recent-name { color: var(--accent); }
 
 /* Training screen */
-.training-grid { display: grid; grid-template-columns: 320px 1fr; gap: 20px; align-items: start; }
+.dojo-banner { display: flex; align-items: center; gap: 18px; padding: 24px 26px; margin-top: 10px; border-radius: var(--radius); background: radial-gradient(circle at 15% 30%, #3a3550, #211c2e); color: #efe9f5; box-shadow: var(--shadow); }
+.dojo-emoji { font-size: 54px; filter: drop-shadow(0 6px 14px rgba(0,0,0,.4)); }
+.dojo-banner h1 { font-size: 34px; color: #fff; }
+.dojo-banner p { color: #c9c2d8; margin-top: 4px; font-size: 15px; }
+.skill-row-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.src-badge { font-size: 10.5px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.src-repo { background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--accent); }
+.src-user { background: color-mix(in srgb, var(--brick) 20%, transparent); color: var(--brick); }
+.src-plugin { background: var(--panel); color: var(--ink-faint); }
+.skill-row.on .src-badge { background: rgba(255,255,255,.2); color: #fff; }
+.skill-reader-head { display: flex; align-items: center; justify-content: space-between; }
+.training-grid { display: grid; grid-template-columns: 320px 1fr; gap: 20px; margin-top: 16px; align-items: start; }
 @media (max-width: 860px) { .training-grid { grid-template-columns: 1fr; } }
 .skill-list { display: flex; flex-direction: column; gap: 6px; max-height: calc(100vh - 220px); overflow-y: auto; }
 .skill-row { text-align: left; background: var(--card); border: 1px solid var(--line-soft); border-radius: 12px; padding: 11px 14px; cursor: pointer; }

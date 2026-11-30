@@ -12,7 +12,7 @@ function ConversationThread({ session }) {
   const threadRef = useRef(null)
   const turns = [
     ...(session.messages || []).map(m => ({ who: m.role, at: m.at, text: m.text })),
-    ...(session.replies || []).map(r => ({ who: 'you', at: r.at, text: r.text, kind: r.kind, images: r.images })),
+    ...(session.replies || []).map(r => ({ who: 'you', at: r.at, text: r.text, kind: r.kind, images: r.images, delivered: r.delivered })),
   ].sort((a, b) => new Date(a.at || 0) - new Date(b.at || 0))
 
   // Scroll the thread to the latest, without moving the page.
@@ -29,6 +29,7 @@ function ConversationThread({ session }) {
               <div className="turn-who">
                 {t.who === 'assistant' ? session.name : t.who === 'you' ? 'you (from the loft)' : 'you'}
                 {t.kind && t.kind !== 'reply' ? ` · ${t.kind}` : ''} · {relativeTime(t.at)}
+                {t.who === 'you' && (t.delivered ? <span className="delivered">· delivered ✓</span> : <span className="pending">· waiting to deliver</span>)}
               </div>
               <div className="turn-body">
                 {t.text && <Prose text={t.text} />}

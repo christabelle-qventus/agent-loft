@@ -31,6 +31,18 @@ export default function Prose({ text }) {
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].replace(/\s+$/, '')
+
+    // Fenced code block: ```lang ... ```
+    const fence = line.match(/^\s*```(\w*)\s*$/)
+    if (fence) {
+      flush()
+      const code = []
+      i++
+      while (i < lines.length && !/^\s*```\s*$/.test(lines[i])) { code.push(lines[i]); i++ }
+      blocks.push({ type: 'code', lang: fence[1], text: code.join('\n') })
+      continue
+    }
+
     if (!line.trim()) { flush(); continue }
 
     // Table: a row, a separator, then body rows.
@@ -64,6 +76,9 @@ export default function Prose({ text }) {
         }
         if (blk.type === 'ul') {
           return <ul key={i}>{blk.items.map((it, j) => <li key={j}>{inline(it, `l${i}-${j}`)}</li>)}</ul>
+        }
+        if (blk.type === 'code') {
+          return <pre key={i} className="prose-code"><code>{blk.text}</code></pre>
         }
         if (blk.type === 'table') {
           return (

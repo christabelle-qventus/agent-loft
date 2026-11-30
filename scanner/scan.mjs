@@ -24,7 +24,7 @@ function agentName(worktree, id) {
 }
 
 export function buildState({ projectsDir, orcaDir, snapshotPath, statusDir, repliesPath, homeDir, now = Date.now(), worktreeCache, repoCache = new Map() }) {
-  if (SKILLS_CACHE === null && homeDir) { try { SKILLS_CACHE = readSkills(homeDir) } catch { SKILLS_CACHE = [] } }
+  if (SKILLS_CACHE === null && homeDir) { try { SKILLS_CACHE = readSkills(homeDir, orcaDir) } catch { SKILLS_CACHE = [] } }
   const rawSessions = readSessions(projectsDir)
   const worktrees = readWorktrees(orcaDir, worktreeCache)
   const memories = readMemories(projectsDir)
