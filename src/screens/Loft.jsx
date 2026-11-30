@@ -3,7 +3,8 @@ import LoftScene from '../components/LoftScene.jsx'
 import StatTile from '../components/StatTile.jsx'
 import UsageMeter from '../components/UsageMeter.jsx'
 import InLine from '../components/InLine.jsx'
-import { money, relativeTime, titleCase, clean } from '../lib/format.js'
+import Prose from '../components/Prose.jsx'
+import { money, relativeTime, titleCase } from '../lib/format.js'
 
 export default function Loft({ state }) {
   const rooms = state.rooms
@@ -87,7 +88,9 @@ function FocusCard({ session, onOpenReview }) {
           </div>
         </div>
       </div>
-      <div className="serif focus-q">{clean(session.summary) || 'Has something ready for your review.'}</div>
+      <div className="focus-q">
+        {session.summary ? <Prose text={session.summary} /> : 'Has something ready for your review.'}
+      </div>
       <button className="btn-dark" onClick={() => onOpenReview?.(session.id)}>Go to their desk</button>
       <div className="focus-hint">Answering is display-only for now; this opens the review desk.</div>
     </div>

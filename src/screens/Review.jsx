@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import Character from '../components/Character.jsx'
+import Prose from '../components/Prose.jsx'
 import { clean, relativeTime, titleCase } from '../lib/format.js'
 
 const CHECKS = [
@@ -62,12 +63,14 @@ function ReviewBody({ session, desk, notes, others }) {
       {/* loft strip */}
       <div className="review-strip card">
         <div className="review-windows">{Array.from({ length: 9 }).map((_, i) => <span key={i} className="pane" />)}</div>
-        <div className="review-agent">
-          <div className="review-bubble">
-            <strong>{session.name} brought you something</strong>
-            <div className="rb-text">{clean(session.summary) || 'Ready for your review before it goes further.'}</div>
+        <div className="review-floor">
+          <div className="review-agent">
+            <div className="review-bubble">
+              <strong>{session.name} brought you something</strong>
+              <div className="rb-text">{clean(session.summary) || 'Ready for your review before it goes further.'}</div>
+            </div>
+            <Character shirt={session.shirt?.hex} style={session.shirt?.style} name={session.name} />
           </div>
-          <Character shirt={session.shirt?.hex} style={session.shirt?.style} name={session.name} />
         </div>
       </div>
 
@@ -104,8 +107,10 @@ function ReviewBody({ session, desk, notes, others }) {
                   ? <a className="preview-link" href={session.artifactUrl} target="_blank" rel="noreferrer">
                       Open the artifact ↗<div className="preview-link-sub">{session.artifactUrl}</div></a>
                   : <div className="preview-diff">
-                      <div className="serif" style={{ fontSize: 22 }}>{titleCase(session.worktree)}</div>
-                      <p style={{ color: 'var(--ink-soft)', marginTop: 8 }}>{clean(session.summary) || 'Work in progress on this branch.'}</p>
+                      <div className="serif preview-doc-title">{titleCase(session.worktree)}</div>
+                      {session.summary
+                        ? <Prose text={session.summary} />
+                        : <p style={{ color: 'var(--ink-soft)' }}>Work in progress on this branch.</p>}
                     </div>}
               </div>
             </div>
