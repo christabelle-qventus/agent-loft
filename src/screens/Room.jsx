@@ -91,6 +91,12 @@ export default function Room({ state, route }) {
               {(a.status === 'running' || a.status === 'working') && !drag && (
                 <span className="orb-pill">{a.name} is working</span>
               )}
+              {a.status !== 'needs_you' && !drag && (
+                <div className="orb-tip">
+                  <strong>{a.session.worktree}</strong>
+                  <span>{clean(a.session.summary)?.slice(0, 110) || 'No recent message.'}</span>
+                </div>
+              )}
               <Orb color={a.color} status={a.small ? 'offline' : a.status} size={a.small ? 42 : 74} name={a.name} />
             </div>
           )

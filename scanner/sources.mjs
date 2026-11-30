@@ -75,7 +75,7 @@ export function readSessionFile(file) {
   const { project, worktree } = parseCwd(cwd)
   return { id, cwd, project, worktree, branch, model, tokensIn, tokensOut,
            startedAt, lastActiveAt, lastEventRole, artifactUrl, summary, preview,
-           messages: messages.slice(-10) }
+           messages: messages.slice(-30) }
 }
 
 // Read every session under a projects dir (~/.claude/projects).

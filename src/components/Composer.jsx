@@ -17,9 +17,9 @@ export default function Composer({ sessionId, placeholder = 'Reply…' }) {
       )}
       <textarea className="notes-box" placeholder={placeholder} value={c.text}
                 onChange={e => c.setText(e.target.value)} onPaste={c.onPaste}
-                onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) c.send() }} />
+                onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); c.send() } }} />
       <div className="reply-actions-row">
-        <span className="reply-hint">Paste or drop an image · dropped into the worktree · ⌘⏎ to send</span>
+        <span className="reply-hint">Enter to send · Shift+Enter for a new line · paste or drop an image</span>
         <button className="btn-dark reply-send" onClick={c.send}
                 disabled={c.sending || (!c.text.trim() && c.images.length === 0)}>
           {c.sending ? 'Sending…' : 'Send'}

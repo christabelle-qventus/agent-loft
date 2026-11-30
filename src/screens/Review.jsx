@@ -50,6 +50,38 @@ function ConversationThread({ session }) {
   )
 }
 
+// The preview shows the full document (every captured turn), scrolled to the
+// end so you scroll up to see earlier parts.
+function PreviewDoc({ session, notes, active, setActive }) {
+  const ref = useRef(null)
+  const msgs = session.messages || []
+  useEffect(() => { const el = ref.current; if (el) el.scrollTop = el.scrollHeight }, [session.id, msgs.length])
+  return (
+    <div className="preview-body" ref={ref}>
+      <div className="pin-rail">
+        {notes.map(nt => (
+          <button key={nt.n} className={`pin ${active === nt.n ? 'on' : ''}`} onClick={() => setActive(nt.n)}>{nt.n}</button>
+        ))}
+      </div>
+      {session.artifactUrl ? (
+        <a className="preview-link" href={session.artifactUrl} target="_blank" rel="noreferrer">
+          Open the artifact ↗<div className="preview-link-sub">{session.artifactUrl}</div></a>
+      ) : (
+        <div className="preview-diff">
+          <div className="serif preview-doc-title">{titleCase(session.worktree)}</div>
+          {msgs.length ? msgs.map((m, i) => (
+            <div key={i} className={`doc-turn ${m.role}`}>
+              <div className="doc-role">{m.role === 'assistant' ? session.name : 'you'}</div>
+              <Prose text={m.text} />
+            </div>
+          )) : session.preview ? <Prose text={session.preview} />
+            : <p style={{ color: 'var(--ink-soft)' }}>Work in progress on this branch.</p>}
+        </div>
+      )}
+    </div>
+  )
+}
+
 // Persistent respond box at the bottom of the review panel, on every tab.
 function BottomComposer({ session }) {
   return (
@@ -156,23 +188,7 @@ function ReviewBody({ session, desk, notes, others }) {
                 <span className="url">{session.artifactUrl || `${session.branch || 'local'} · uncommitted work`}</span>
                 <span className="private">{session.artifactUrl ? 'Private' : 'Local'}</span>
               </div>
-              <div className="preview-body">
-                <div className="pin-rail">
-                  {notes.map(nt => (
-                    <button key={nt.n} className={`pin ${active === nt.n ? 'on' : ''}`}
-                            onClick={() => setActive(nt.n)}>{nt.n}</button>
-                  ))}
-                </div>
-                {session.artifactUrl
-                  ? <a className="preview-link" href={session.artifactUrl} target="_blank" rel="noreferrer">
-                      Open the artifact ↗<div className="preview-link-sub">{session.artifactUrl}</div></a>
-                  : <div className="preview-diff">
-                      <div className="serif preview-doc-title">{titleCase(session.worktree)}</div>
-                      {session.preview
-                        ? <Prose text={session.preview} />
-                        : <p style={{ color: 'var(--ink-soft)' }}>Work in progress on this branch.</p>}
-                    </div>}
-              </div>
+              <PreviewDoc session={session} notes={notes} active={active} setActive={setActive} />
             </div>
           ) : (
             <div className="card changed-card">
