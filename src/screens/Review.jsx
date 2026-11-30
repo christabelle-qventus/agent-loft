@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import Critter from '../components/Critter.jsx'
 import Prose from '../components/Prose.jsx'
+import Composer from '../components/Composer.jsx'
 import ReplyBox, { postReply } from '../components/ReplyBox.jsx'
 import { viewFor } from '../lib/agentView.js'
 import { clean, relativeTime, titleCase } from '../lib/format.js'
@@ -11,7 +12,7 @@ function ConversationThread({ session }) {
   const threadRef = useRef(null)
   const turns = [
     ...(session.messages || []).map(m => ({ who: m.role, at: m.at, text: m.text })),
-    ...(session.replies || []).map(r => ({ who: 'you', at: r.at, text: r.text, kind: r.kind })),
+    ...(session.replies || []).map(r => ({ who: 'you', at: r.at, text: r.text, kind: r.kind, images: r.images })),
   ].sort((a, b) => new Date(a.at || 0) - new Date(b.at || 0))
 
   // Scroll the thread to the latest, without moving the page.
@@ -29,7 +30,18 @@ function ConversationThread({ session }) {
                 {t.who === 'assistant' ? session.name : t.who === 'you' ? 'you (from the loft)' : 'you'}
                 {t.kind && t.kind !== 'reply' ? ` · ${t.kind}` : ''} · {relativeTime(t.at)}
               </div>
-              <div className="turn-body"><Prose text={t.text} /></div>
+              <div className="turn-body">
+                {t.text && <Prose text={t.text} />}
+                {t.images?.length > 0 && (
+                  <div className="turn-images">
+                    {t.images.map((img, j) => (
+                      <a key={j} href={img.url} target="_blank" rel="noreferrer">
+                        <img src={img.url} alt="pasted" />
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           )
         })}
@@ -40,24 +52,9 @@ function ConversationThread({ session }) {
 
 // Persistent respond box at the bottom of the review panel, on every tab.
 function BottomComposer({ session }) {
-  const [text, setText] = useState('')
-  const [sending, setSending] = useState(false)
-  const send = async () => {
-    if (!text.trim() || sending) return
-    setSending(true)
-    try { await postReply(session.id, text, 'reply'); setText('') } finally { setSending(false) }
-  }
   return (
     <div className="review-composer">
-      <textarea className="notes-box" placeholder={`Respond to ${session.name}…`}
-                value={text} onChange={e => setText(e.target.value)}
-                onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) send() }} />
-      <div className="reply-actions-row">
-        <span className="reply-hint">Saved + dropped into the worktree · ⌘⏎ to send · syncs everywhere</span>
-        <button className="btn-dark reply-send" onClick={send} disabled={sending || !text.trim()}>
-          {sending ? 'Sending…' : 'Send'}
-        </button>
-      </div>
+      <Composer sessionId={session.id} placeholder={`Respond to ${session.name}…`} />
     </div>
   )
 }
