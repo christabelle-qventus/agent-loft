@@ -27,7 +27,10 @@ export default function Prose({ text }) {
   const lines = String(text).split('\n')
   const blocks = []
   let list = null
-  const flush = () => { if (list) { blocks.push({ type: 'ul', items: list }); list = null } }
+  let para = [] // soft-wrapped lines joined into one paragraph
+  const flushList = () => { if (list) { blocks.push({ type: 'ul', items: list }); list = null } }
+  const flushPara = () => { if (para.length) { blocks.push({ type: 'p', text: para.join(' ') }); para = [] } }
+  const flush = () => { flushPara(); flushList() }
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].replace(/\s+$/, '')
@@ -43,7 +46,7 @@ export default function Prose({ text }) {
       continue
     }
 
-    if (!line.trim()) { flush(); continue }
+    if (!line.trim()) { flush(); continue } // blank line ends a paragraph
 
     // Table: a row, a separator, then body rows.
     if (isTableRow(line) && i + 1 < lines.length && isTableSep(lines[i + 1])) {
@@ -60,10 +63,11 @@ export default function Prose({ text }) {
     const h = line.match(/^(#{1,4})\s+(.*)/)
     if (h) { flush(); blocks.push({ type: 'h', level: h[1].length, text: h[2] }); continue }
     const b = line.match(/^\s*[-*•]\s+(.*)/)
-    if (b) { (list ||= []).push(b[1]); continue }
+    if (b) { flushPara(); (list ||= []).push(b[1]); continue }
     const n = line.match(/^\s*\d+[.)]\s+(.*)/)
-    if (n) { (list ||= []).push(n[1]); continue }
-    flush(); blocks.push({ type: 'p', text: line })
+    if (n) { flushPara(); (list ||= []).push(n[1]); continue }
+    // plain line: accumulate into the current paragraph (soft wrap)
+    flushList(); para.push(line)
   }
   flush()
 

@@ -195,6 +195,16 @@
 .turn-who { font-size: 11.5px; letter-spacing: .03em; text-transform: uppercase; color: var(--ink-faint); font-weight: 700; }
 .delivered { color: var(--accent); margin-left: 4px; }
 .pending { color: var(--terracotta); margin-left: 4px; }
+
+/* Agent running/done status on the Review header */
+.agent-status { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; font-family: "Inter", sans-serif; letter-spacing: 0; padding: 5px 12px; border-radius: 999px; }
+.agent-status .as-time { font-weight: 400; opacity: .7; font-size: 12px; }
+.agent-status .as-pulse { width: 8px; height: 8px; border-radius: 999px; background: currentColor; animation: pulse 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .agent-status .as-pulse { animation: none; } }
+.as-run { background: #e4f1e9; color: #2b6b48; }
+.as-wait { background: #faeae2; color: #9a4324; }
+.as-idle { background: var(--panel); color: var(--ink-soft); }
+.as-done { background: var(--panel); color: var(--ink-faint); }
 .turn-body { border-radius: 16px; padding: 12px 16px; font-size: 14.5px; }
 .turn.theirs .turn-body { background: var(--panel); border: 1px solid var(--line-soft); border-bottom-left-radius: 5px; }
 .turn.mine .turn-body { background: #eef3ee; border-bottom-right-radius: 5px; }

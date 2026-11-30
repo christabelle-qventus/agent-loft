@@ -70,8 +70,9 @@ try {
 }
 try {
   const snapDir = path.dirname(paths.snapshotPath)
-  fs.watch(snapDir, (_e, f) => { if (f === 'usage-snapshot.json') schedule() })
-} catch { /* snapshot may not exist yet */ }
+  // ~/.claude holds the usage snapshot and the replies store (delivered flags).
+  fs.watch(snapDir, (_e, f) => { if (f === 'usage-snapshot.json' || f === 'loft-replies.json') schedule() })
+} catch { /* may not exist yet */ }
 
 // Find a session's worktree path in the current state (for the inbox drop).
 function deskPathFor(sessionId) {

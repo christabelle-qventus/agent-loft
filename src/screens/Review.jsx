@@ -6,6 +6,24 @@ import ReplyBox, { postReply } from '../components/ReplyBox.jsx'
 import { viewFor } from '../lib/agentView.js'
 import { clean, relativeTime, titleCase } from '../lib/format.js'
 
+// A clear badge for whether the agent is running, waiting, idle or signed off.
+function AgentStatus({ session }) {
+  const info = session.waiting
+    ? { label: 'Waiting on you', cls: 'as-wait', live: true }
+    : session.status === 'working'
+      ? { label: 'Running', cls: 'as-run', live: true }
+      : session.status === 'at desk'
+        ? { label: 'Idle', cls: 'as-idle', live: false }
+        : { label: 'Signed off', cls: 'as-done', live: false }
+  return (
+    <span className={`agent-status ${info.cls}`}>
+      {info.live && <span className="as-pulse" />}
+      {info.label}
+      <span className="as-time">· {relativeTime(session.lastActiveAt)}</span>
+    </span>
+  )
+}
+
 // The real recent conversation: agent turns + your replies, newest at the
 // bottom, scrolling inside its own panel. Mirrors the live session.
 function ConversationThread({ session }) {
@@ -170,7 +188,10 @@ function ReviewBody({ session, desk, notes, others }) {
               <div className="eyebrow" style={{ color: 'var(--accent)' }}>
                 {session.artifactUrl ? 'Claude artifact' : 'Worktree diff'} · version {desk.versions} of {desk.versions}
               </div>
-              <h1 className="serif" style={{ fontSize: 30, marginTop: 4 }}>{titleCase(session.worktree)}</h1>
+              <h1 className="serif" style={{ fontSize: 30, marginTop: 4, display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                {titleCase(session.worktree)}
+                <AgentStatus session={session} />
+              </h1>
             </div>
             <div className="seg">
               <button className={tab === 'conversation' ? 'on' : ''} onClick={() => setTab('conversation')}>Conversation</button>
