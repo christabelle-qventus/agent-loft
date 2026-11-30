@@ -12,6 +12,8 @@ const paths = {
   projectsDir: path.join(home, '.claude', 'projects'),
   orcaDir: path.join(home, 'orca'),
   snapshotPath: path.join(home, '.claude', 'usage-snapshot.json'),
+  statusDir: path.join(home, '.claude', 'loft-status'),
+  repliesPath: path.join(home, '.claude', 'loft-replies.json'),
 }
 
 const worktreeCache = new Map() // persists across rescans; keyed by worktree path

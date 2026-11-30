@@ -204,6 +204,29 @@ export function readMemories(projectsDir) {
 
 // --- usage snapshot -----------------------------------------------------
 
+// Read per-cwd statusline snapshots (model, effort, context, limits).
+export function readStatuses(statusDir) {
+  const out = []
+  let files = []
+  try { files = fs.readdirSync(statusDir) } catch { return out }
+  for (const f of files) {
+    if (!f.endsWith('.json')) continue
+    try {
+      const j = JSON.parse(fs.readFileSync(path.join(statusDir, f), 'utf8'))
+      if (j && j.cwd) out.push({ ...j, mtime: fs.statSync(path.join(statusDir, f)).mtimeMs })
+    } catch { /* skip */ }
+  }
+  return out
+}
+
+// Read the replies store: { [sessionId]: [{ text, kind, at }] }.
+export function readReplies(repliesPath) {
+  try {
+    const j = JSON.parse(fs.readFileSync(repliesPath, 'utf8'))
+    return (j && typeof j === 'object') ? j : {}
+  } catch { return {} }
+}
+
 export function readUsageSnapshot(snapshotPath) {
   try {
     const j = JSON.parse(fs.readFileSync(snapshotPath, 'utf8'))

@@ -5,6 +5,7 @@ import os from 'node:os'
 import { fileURLToPath } from 'node:url'
 import {
   readSessions, readWorktrees, readMemories, readUsageSnapshot,
+  readStatuses, readReplies,
 } from './sources.mjs'
 import { branchShirt, sessionStatus, isWaiting, estimateCost } from './derive.mjs'
 
@@ -20,15 +21,27 @@ function agentName(worktree, id) {
   return id.slice(0, 8)
 }
 
-export function buildState({ projectsDir, orcaDir, snapshotPath, now = Date.now(), worktreeCache }) {
+export function buildState({ projectsDir, orcaDir, snapshotPath, statusDir, repliesPath, now = Date.now(), worktreeCache }) {
   const rawSessions = readSessions(projectsDir)
   const worktrees = readWorktrees(orcaDir, worktreeCache)
   const memories = readMemories(projectsDir)
   const snap = readUsageSnapshot(snapshotPath)
+  const statuses = statusDir ? readStatuses(statusDir) : []
+  const replies = repliesPath ? readReplies(repliesPath) : {}
 
   // Index worktrees by project+worktree for diff/version lookup.
   const wtIndex = new Map()
   for (const w of worktrees) wtIndex.set(`${w.project}/${w.worktree}`, w)
+
+  // Best statusline snapshot for a session: exact cwd, else one under its cwd.
+  const statusFor = (cwd) => {
+    if (!cwd) return null
+    const exact = statuses.filter(st => st.cwd === cwd).sort((a, b) => b.mtime - a.mtime)[0]
+    if (exact) return exact
+    const under = statuses.filter(st => st.cwd && (st.cwd.startsWith(cwd) || cwd.startsWith(st.cwd)))
+      .sort((a, b) => b.mtime - a.mtime)[0]
+    return under || null
+  }
 
   // Decorate sessions.
   const sessions = rawSessions.map(s => {
@@ -36,12 +49,19 @@ export function buildState({ projectsDir, orcaDir, snapshotPath, now = Date.now(
     const status = sessionStatus(s.lastActiveAt, now)
     const waiting = isWaiting(s, now)
     const costUsd = estimateCost(s)
+    const live = statusFor(s.cwd)
     return {
-      id: s.id, project: s.project, worktree: s.worktree, branch: s.branch,
+      id: s.id, project: s.project, worktree: s.worktree, branch: s.branch, cwd: s.cwd,
       name: agentName(s.worktree, s.id), shirt, model: s.model, status, waiting,
       startedAt: s.startedAt, lastActiveAt: s.lastActiveAt,
       tokens: { in: s.tokensIn, out: s.tokensOut }, costUsd,
       artifactUrl: s.artifactUrl, summary: s.summary,
+      live: live ? {
+        model: live.model, modelId: live.modelId, effort: live.effort,
+        contextPct: live.contextPct, fiveHourPct: live.fiveHourPct,
+        sevenDayPct: live.sevenDayPct, resetsAt: live.resetsAt, at: live.mtime,
+      } : null,
+      replies: replies[s.id] || [],
     }
   })
 
@@ -105,9 +125,16 @@ export function buildState({ projectsDir, orcaDir, snapshotPath, now = Date.now(
     spendUsd: allSessions.filter(s => sameDay(s.lastActiveAt, now)).reduce((a, s) => a + s.costUsd, 0),
   }
 
+  // Usage meter: prefer the most-recent live statusline, fall back to snapshot.
+  const latestLive = statuses.slice().sort((a, b) => b.mtime - a.mtime)[0]
+  const usage = latestLive
+    ? { fiveHourPct: latestLive.fiveHourPct ?? null, sevenDayPct: latestLive.sevenDayPct ?? null,
+        resetsAt: latestLive.resetsAt ?? null, source: 'snapshot' }
+    : (snap ? { ...snap, source: 'snapshot' } : null)
+
   return {
     generatedAt: new Date(now).toISOString(),
-    usage: snap ? { ...snap, source: 'snapshot' } : null,
+    usage,
     rooms, library,
     insights: { hourHistogram, spend },
     totals,
@@ -122,6 +149,8 @@ if (isMain) {
     projectsDir: path.join(home, '.claude', 'projects'),
     orcaDir: path.join(home, 'orca'),
     snapshotPath: path.join(home, '.claude', 'usage-snapshot.json'),
+    statusDir: path.join(home, '.claude', 'loft-status'),
+    repliesPath: path.join(home, '.claude', 'loft-replies.json'),
     now: Date.now(),
   })
   const outDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public')

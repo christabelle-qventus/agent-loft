@@ -100,6 +100,11 @@
 .prose strong { font-weight: 700; }
 .prose > :first-child { margin-top: 0; }
 .prose > :last-child { margin-bottom: 0; }
+.prose table { width: 100%; border-collapse: separate; border-spacing: 0; margin: 4px 0 18px; font-size: 14px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.prose thead th { background: var(--panel); text-align: left; font-weight: 700; font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-soft); padding: 10px 14px; }
+.prose tbody td { padding: 11px 14px; border-top: 1px solid var(--line-soft); vertical-align: top; }
+.prose tbody tr:nth-child(even) td { background: #fbfaf7; }
+.prose tbody td:first-child { font-weight: 600; }
 .pin-rail { position: absolute; top: 20px; right: 20px; display: flex; flex-direction: column; gap: 10px; z-index: 2; }
 .pin { width: 26px; height: 26px; border-radius: 999px; background: #6b4f8a; color: #fff; border: 2px solid #fff; font-size: 13px; font-weight: 700; box-shadow: var(--shadow); }
 .pin.on { background: #26211c; transform: scale(1.15); }

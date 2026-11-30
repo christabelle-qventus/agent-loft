@@ -18,6 +18,10 @@ function inline(text, keyBase) {
   return nodes
 }
 
+const isTableRow = (l) => /^\s*\|.*\|\s*$/.test(l)
+const isTableSep = (l) => /^\s*\|?[\s:|-]+\|?\s*$/.test(l) && l.includes('-')
+const cellsOf = (l) => l.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim())
+
 export default function Prose({ text }) {
   if (!text) return null
   const lines = String(text).split('\n')
@@ -25,9 +29,22 @@ export default function Prose({ text }) {
   let list = null
   const flush = () => { if (list) { blocks.push({ type: 'ul', items: list }); list = null } }
 
-  for (const raw of lines) {
-    const line = raw.replace(/\s+$/, '')
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].replace(/\s+$/, '')
     if (!line.trim()) { flush(); continue }
+
+    // Table: a row, a separator, then body rows.
+    if (isTableRow(line) && i + 1 < lines.length && isTableSep(lines[i + 1])) {
+      flush()
+      const header = cellsOf(line)
+      const rows = []
+      i += 2
+      while (i < lines.length && isTableRow(lines[i])) { rows.push(cellsOf(lines[i])); i++ }
+      i--
+      blocks.push({ type: 'table', header, rows })
+      continue
+    }
+
     const h = line.match(/^(#{1,4})\s+(.*)/)
     if (h) { flush(); blocks.push({ type: 'h', level: h[1].length, text: h[2] }); continue }
     const b = line.match(/^\s*[-*•]\s+(.*)/)
@@ -47,6 +64,20 @@ export default function Prose({ text }) {
         }
         if (blk.type === 'ul') {
           return <ul key={i}>{blk.items.map((it, j) => <li key={j}>{inline(it, `l${i}-${j}`)}</li>)}</ul>
+        }
+        if (blk.type === 'table') {
+          return (
+            <div key={i} className="table-wrap">
+              <table>
+                <thead><tr>{blk.header.map((c, j) => <th key={j}>{inline(c, `th${i}-${j}`)}</th>)}</tr></thead>
+                <tbody>
+                  {blk.rows.map((row, r) => (
+                    <tr key={r}>{row.map((c, j) => <td key={j}>{inline(c, `td${i}-${r}-${j}`)}</td>)}</tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )
         }
         return <p key={i}>{inline(blk.text, `p${i}`)}</p>
       })}
