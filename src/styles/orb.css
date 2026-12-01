@@ -36,3 +36,8 @@
   .orb-bob, .orb-pulse, .orb-hop, .orb-flicker, .orb-doze, .orb-glow, .orb-glowp,
   .orb-spin, .orb-dots circle, .orb-twinkle, .orb-zz, .orb-blink, .orb-bounce { animation: none; }
 }
+
+/* Supervisor coach whistle: a light swing, like she's mid-drill. */
+.orb-coach-whistle { animation: orb-whistle-swing 2.2s ease-in-out infinite; transform-origin: 60px 78px; transform-box: view-box; }
+@keyframes orb-whistle-swing { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(5deg); } }
+@media (prefers-reduced-motion: reduce) { .orb-coach-whistle { animation: none; } }

@@ -1,0 +1,6 @@
+# One agent per line: tmux-session-name, then its project directory.
+# Copy to agents.conf (gitignored, since paths differ per machine) and edit.
+startloft  ~/orca/workspaces/agent-loft/start-loft
+pricing    ~/orca/workspaces/catchqa/pricing-estimate
+uti        ~/orca/workspaces/catchqa/uti-poc-update
+prodmon    ~/orca/workspaces/catchqa/prod-monitoring

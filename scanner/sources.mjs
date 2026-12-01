@@ -5,6 +5,10 @@ import { execFileSync } from 'node:child_process'
 
 const ARTIFACT_RE = /https?:\/\/claude\.ai\/(?:public\/)?artifact\/[\w./-]+/i
 
+// Harness-injected user-role events (notifications, reminders, resume
+// preambles). They are not the human typing and must not touch the thread.
+const SYNTHETIC_RE = /^\s*(<task-notification|<system-reminder|\[SYSTEM NOTIFICATION|\[Request interrupted|Caveat: The messages below)/i
+
 // Parse project + worktree out of a cwd. Orca layout is the common case:
 // .../orca/workspaces/<project>/<worktree>/...  Anything else falls back to
 // the directory's own basename as the "project" and "(main)" as the worktree.
@@ -29,53 +33,125 @@ function textOf(message) {
   return null
 }
 
-// Read one session .jsonl into a flat record.
-export function readSessionFile(file) {
-  const id = path.basename(file, '.jsonl')
-  let cwd = null, branch = null, model = null
-  let tokensIn = 0, tokensOut = 0
-  let startedAt = null, lastActiveAt = null
-  let lastEventRole = null, artifactUrl = null, summary = null, preview = null
-  const messages = [] // recent user/assistant turns for the conversation view
+function newSessionAcc(id) {
+  return { id, cwd: null, branch: null, model: null, tokensIn: 0, tokensOut: 0,
+           startedAt: null, lastActiveAt: null, lastEventRole: null,
+           artifactUrl: null, summary: null, preview: null, messages: [],
+           bgLaunched: new Set(), bgDone: new Set() }
+}
 
-  const lines = fs.readFileSync(file, 'utf8').split('\n')
-  for (const line of lines) {
+// Track background agents: launch receipts open them, task notifications
+// close them. The difference is how many scouts are still out.
+function trackBackgroundAgents(acc, m) {
+  if (!Array.isArray(m.content)) return
+  for (const p of m.content) {
+    if (!p || p.type !== 'tool_result') continue
+    const chunks = typeof p.content === 'string' ? [p.content]
+      : Array.isArray(p.content) ? p.content.filter(c => c && c.type === 'text').map(c => c.text) : []
+    for (const c of chunks) {
+      if (/Async agent launched successfully/.test(c)) {
+        const id = c.match(/agentId:\s*([\w-]+)/)?.[1]
+        if (id) acc.bgLaunched.add(id)
+      }
+    }
+  }
+}
+
+// Fold a chunk of complete .jsonl lines into the accumulator.
+function foldSessionLines(acc, text) {
+  for (const line of text.split('\n')) {
     if (!line.trim()) continue
     let j
     try { j = JSON.parse(line) } catch { continue }
-    if (j.cwd) cwd = j.cwd
-    if (j.gitBranch) branch = j.gitBranch
+    if (j.cwd) acc.cwd = j.cwd
+    if (j.gitBranch) acc.branch = j.gitBranch
+    // Task notifications queued mid-turn land as queue-operations, not messages.
+    if (j.type === 'queue-operation' && typeof j.content === 'string') {
+      const done = j.content.match(/<task-id>\s*([\w-]+)\s*<\/task-id>/)?.[1]
+      if (done) acc.bgDone.add(done)
+      continue
+    }
     const ts = j.timestamp
-    if (ts) { startedAt = startedAt || ts; lastActiveAt = ts }
+    if (ts) { acc.startedAt = acc.startedAt || ts; acc.lastActiveAt = ts }
     const m = j.message
     if (m && typeof m === 'object') {
-      if (m.model && m.model !== '<synthetic>') model = m.model
+      if (m.model && m.model !== '<synthetic>') acc.model = m.model
       const u = m.usage || {}
-      tokensIn += u.input_tokens || 0
-      tokensOut += u.output_tokens || 0
+      acc.tokensIn += u.input_tokens || 0
+      acc.tokensOut += u.output_tokens || 0
       const role = m.role || j.type
       if (role === 'user' || role === 'assistant') {
+        // An assistant event with tool_use is mid-turn (its result is still
+        // pending), not the assistant speaking last and waiting on the user.
+        const eventRole = role === 'assistant' && Array.isArray(m.content) &&
+          m.content.some(p => p && p.type === 'tool_use') ? 'tool' : role
+        if (role === 'user') trackBackgroundAgents(acc, m)
         const t = textOf(m)
+        if (t && SYNTHETIC_RE.test(t)) {
+          const done = t.match(/<task-id>\s*([\w-]+)\s*<\/task-id>/)?.[1]
+          if (done) acc.bgDone.add(done)
+          continue
+        }
         // Skip tool-only turns, slash-command noise, and local-command echoes.
         if (t && !/^<(command|local-command|bash)/i.test(t) && t.trim().length > 1) {
-          lastEventRole = role
-          messages.push({ role, at: ts || null, text: t.length > 12000 ? t.slice(0, 11997) + '…' : t })
+          acc.lastEventRole = eventRole
+          acc.messages.push({ role, at: ts || null, text: t.length > 12000 ? t.slice(0, 11997) + '…' : t })
+          if (acc.messages.length > 200) acc.messages = acc.messages.slice(-100)
           if (role === 'assistant') {
-            summary = t.length > 1200 ? t.slice(0, 1197) + '...' : t
-            preview = t.length > 30000 ? t.slice(0, 30000) + '…' : t // full message for the preview
+            acc.summary = t.length > 1200 ? t.slice(0, 1197) + '...' : t
+            acc.preview = t.length > 30000 ? t.slice(0, 30000) + '…' : t // full message for the preview
             const hit = t.match(ARTIFACT_RE)
-            if (hit) artifactUrl = hit[0]
+            if (hit) acc.artifactUrl = hit[0]
           }
-        } else if (role === 'user' || role === 'assistant') {
-          lastEventRole = role
+        } else {
+          acc.lastEventRole = eventRole
         }
       }
     }
   }
-  const { project, worktree } = parseCwd(cwd)
-  return { id, cwd, project, worktree, branch, model, tokensIn, tokensOut,
-           startedAt, lastActiveAt, lastEventRole, artifactUrl, summary, preview,
-           messages: messages.slice(-30) }
+}
+
+function sessionRecord(acc) {
+  const { project, worktree } = parseCwd(acc.cwd)
+  const { messages, bgLaunched, bgDone, ...rest } = acc
+  const bgAgents = [...bgLaunched].filter(id => !bgDone.has(id)).length
+  return { ...rest, project, worktree, bgAgents, messages: messages.slice(-100) }
+}
+
+// Read one session .jsonl into a flat record (full parse, uncached).
+export function readSessionFile(file) {
+  const acc = newSessionAcc(path.basename(file, '.jsonl'))
+  foldSessionLines(acc, fs.readFileSync(file, 'utf8'))
+  return sessionRecord(acc)
+}
+
+// Incremental cache: on rescan, unchanged files are skipped and grown files
+// are parsed from their previous offset only. Session logs are append-only,
+// which is what makes resuming mid-file sound. A trailing partial line is
+// left for the next pass (the old full-parse dropped it too).
+const SESSION_CACHE = new Map() // file -> {size, mtimeMs, offset, acc}
+
+function readSessionCached(file) {
+  const st = fs.statSync(file)
+  let c = SESSION_CACHE.get(file)
+  if (c && c.size === st.size && c.mtimeMs === st.mtimeMs) return sessionRecord(c.acc)
+  if (!c || st.size < c.offset) {
+    c = { offset: 0, acc: newSessionAcc(path.basename(file, '.jsonl')) }
+  }
+  const fd = fs.openSync(file, 'r')
+  try {
+    const buf = Buffer.allocUnsafe(st.size - c.offset)
+    fs.readSync(fd, buf, 0, buf.length, c.offset)
+    const nl = buf.lastIndexOf(0x0a)
+    if (nl >= 0) {
+      foldSessionLines(c.acc, buf.subarray(0, nl + 1).toString('utf8'))
+      c.offset += nl + 1
+    }
+  } finally { fs.closeSync(fd) }
+  c.size = st.size
+  c.mtimeMs = st.mtimeMs
+  SESSION_CACHE.set(file, c)
+  return sessionRecord(c.acc)
 }
 
 // Read every session under a projects dir (~/.claude/projects).
@@ -90,7 +166,7 @@ export function readSessions(projectsDir) {
     try { files = fs.readdirSync(sub) } catch { continue }
     for (const f of files) {
       if (!f.endsWith('.jsonl')) continue
-      try { out.push(readSessionFile(path.join(sub, f))) } catch { /* skip unreadable */ }
+      try { out.push(readSessionCached(path.join(sub, f))) } catch { /* skip unreadable */ }
     }
   }
   return out
@@ -179,20 +255,31 @@ export function readWorktrees(orcaDir, cache = new Map()) {
 // --- memories -----------------------------------------------------------
 
 // Minimal frontmatter reader for the memory file format (name, description,
-// metadata.type between --- fences).
-function parseFrontmatter(text) {
+// metadata.type between --- fences). Handles YAML folded/literal scalars.
+export function parseFrontmatter(text) {
   const m = text.match(/^---\n([\s\S]*?)\n---/)
   if (!m) return null
   const fm = {}
+  const lines = m[1].split('\n')
   let inMeta = false
-  for (const raw of m[1].split('\n')) {
-    const line = raw.replace(/\s+$/, '')
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].replace(/\s+$/, '')
     if (/^metadata:\s*$/.test(line)) { inMeta = true; continue }
     const kv = line.match(/^(\s*)([\w.-]+):\s*(.*)$/)
     if (!kv) continue
-    const key = kv[2], val = kv[3].replace(/^["']|["']$/g, '')
-    if (inMeta && kv[1].length > 0) fm['metadata.' + key] = val
-    else { inMeta = false; fm[key] = val }
+    const indent = kv[1].length
+    let val = kv[3].replace(/^["']|["']$/g, '')
+    if (/^[>|][+-]?$/.test(kv[3].trim())) {
+      const parts = []
+      while (i + 1 < lines.length &&
+             (!lines[i + 1].trim() || lines[i + 1].search(/\S/) > indent)) {
+        i++
+        if (lines[i].trim()) parts.push(lines[i].trim())
+      }
+      val = parts.join(' ')
+    }
+    if (inMeta && indent > 0) fm['metadata.' + kv[2]] = val
+    else { inMeta = false; fm[kv[2]] = val }
   }
   return fm
 }
@@ -299,6 +386,39 @@ export function readReplies(repliesPath) {
     const j = JSON.parse(fs.readFileSync(repliesPath, 'utf8'))
     return (j && typeof j === 'object') ? j : {}
   } catch { return {} }
+}
+
+// Read per-session task checklists (~/.claude/tasks/<sessionId>/<n>.json).
+// Returns a Map of sessionId -> [{id, subject, status}] in numeric id order.
+export function readTasks(tasksDir) {
+  const out = new Map()
+  let dirs = []
+  try { dirs = fs.readdirSync(tasksDir, { withFileTypes: true }) } catch { return out }
+  for (const d of dirs) {
+    if (!d.isDirectory()) continue
+    let files = []
+    try { files = fs.readdirSync(path.join(tasksDir, d.name)) } catch { continue }
+    const tasks = []
+    for (const f of files) {
+      if (!f.endsWith('.json') || tasks.length >= 100) continue
+      try {
+        const j = JSON.parse(fs.readFileSync(path.join(tasksDir, d.name, f), 'utf8'))
+        if (j && j.subject) tasks.push({ id: String(j.id ?? f.replace(/\.json$/, '')), subject: j.subject, status: j.status || 'pending' })
+      } catch { /* skip unreadable */ }
+    }
+    tasks.sort((a, b) => (parseInt(a.id, 10) || 0) - (parseInt(b.id, 10) || 0))
+    if (tasks.length) out.set(d.name, tasks)
+  }
+  return out
+}
+
+// Read the moderation store: dismissed/hidden keyed by session id,
+// supervisors keyed by agent name (names survive session restarts).
+export function readModeration(moderationPath) {
+  try {
+    const j = JSON.parse(fs.readFileSync(moderationPath, 'utf8'))
+    return { dismissed: j?.dismissed || {}, hidden: j?.hidden || {}, supervisors: j?.supervisors || {} }
+  } catch { return { dismissed: {}, hidden: {}, supervisors: {} } }
 }
 
 export function readUsageSnapshot(snapshotPath) {

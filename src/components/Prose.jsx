@@ -2,16 +2,27 @@
 // code, and paragraphs. Enough to make an agent's message read like a document
 // instead of a wall of text. Not a full markdown parser by design.
 
+// Order matters: links before emphasis so a URL's underscores aren't eaten by _em_.
+// A string (not a shared regex): inline() recurses, so each call builds its own
+// stateful matcher. Sharing one `g`-flagged regex across recursion loops forever.
+const INLINE_SRC = '\\[([^\\]]+)\\]\\((https?:\\/\\/[^)\\s]+)\\)|(https?:\\/\\/[^\\s)]+)|\\*\\*([^*]+)\\*\\*|`([^`]+)`|\\*([^*]+)\\*|_([^_]+)_'
+
+function link(href, label, key) {
+  return <a key={key} href={href} target="_blank" rel="noopener noreferrer">{label}</a>
+}
+
 function inline(text, keyBase) {
   const nodes = []
-  const re = /\*\*([^*]+)\*\*|`([^`]+)`|\*([^*]+)\*|_([^_]+)_/g
+  const re = new RegExp(INLINE_SRC, 'g')
   let last = 0, m, i = 0
   while ((m = re.exec(text)) !== null) {
     if (m.index > last) nodes.push(text.slice(last, m.index))
     const key = `${keyBase}-${i++}`
-    if (m[1]) nodes.push(<strong key={key}>{inline(m[1], key)}</strong>)
-    else if (m[2]) nodes.push(<code key={key}>{m[2]}</code>)
-    else nodes.push(<em key={key}>{inline(m[3] || m[4], key)}</em>)
+    if (m[1]) nodes.push(link(m[2], m[1], key))
+    else if (m[3]) nodes.push(link(m[3], m[3].replace(/^https?:\/\//, ''), key))
+    else if (m[4]) nodes.push(<strong key={key}>{inline(m[4], key)}</strong>)
+    else if (m[5]) nodes.push(<code key={key}>{m[5]}</code>)
+    else nodes.push(<em key={key}>{inline(m[6] || m[7], key)}</em>)
     last = re.lastIndex
   }
   if (last < text.length) nodes.push(text.slice(last))

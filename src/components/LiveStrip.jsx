@@ -31,6 +31,7 @@ function Row({ s }) {
       <span className={`lv-state ${state}`}><span className="lv-pulse" />{label}</span>
       <span className="lv-name" style={{ color: s.shirt?.hex }}>⌥ {s.name}</span>
       <span className="lv-model">◆ {l.model || s.model || 'model'}{l.effort ? ` · ${l.effort}` : ''}</span>
+      {l.fastMode && <span className="lv-fast" title="Fast mode: faster output at a higher rate">⚡ fast</span>}
       <span className="lv-group"><span className="lv-k">ctx</span><Meter pct={l.contextPct} tone="ctx" /></span>
       <span className="lv-group"><span className="lv-k">7d</span><Meter pct={l.sevenDayPct} tone="usage" /></span>
       {resetsIn(l.resetsAt) && <span className="lv-reset">resets {resetsIn(l.resetsAt)}</span>}

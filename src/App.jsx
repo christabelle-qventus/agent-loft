@@ -1,4 +1,5 @@
 import Sidebar from './components/Sidebar.jsx'
+import Toasts from './components/Toasts.jsx'
 import { useLoftState } from './lib/useLoftState.js'
 import { useHashRoute } from './lib/useHashRoute.js'
 import Building from './screens/Building.jsx'
@@ -45,11 +46,12 @@ export default function App() {
 
   // Room view and the library are full-bleed with their own chrome.
   const fullBleed = base === 'library' || base === 'room'
-  if (fullBleed) return screens[base] || screens.building
+  if (fullBleed) return <>{screens[base] || screens.building}<Toasts state={state} /></>
   return (
     <div className="app-shell">
       <Sidebar route={route} needsYou={state.totals.needsYou} connected={connected} />
       <div className="app-main">{screens[base] || screens.building}</div>
+      <Toasts state={state} />
     </div>
   )
 }

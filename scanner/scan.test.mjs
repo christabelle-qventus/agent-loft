@@ -30,6 +30,49 @@ test('buildState rolls up totals and library and is JSON-serializable', () => {
   assert.ok(Array.isArray(state.insights.spend))
 })
 
+test('moderation dismisses a waiting session and hides a deleted one', () => {
+  const moderationPath = path.join(fixtures, 'moderation.json')
+  const state = buildState({ projectsDir: fixtures, orcaDir: '/nope', snapshotPath: '/nope', now, moderationPath })
+  const all = state.rooms.flatMap(r => r.desks).flatMap(d => d.sessions)
+  const one = all.find(s => s.id === 'sess1')
+  // Dismissed after its last activity: no longer "needs you" until it acts again.
+  assert.equal(one.waiting, false)
+  // Hidden sessions are gone from the state entirely.
+  assert.equal(all.find(s => s.id === 'sess2'), undefined)
+  // Supervisors are flagged by agent name (sess1 lives in feat-x).
+  assert.equal(one.supervisor, true)
+  assert.equal(all.find(s => s.id === 'sess3').supervisor, false)
+})
+
+test('a dismissed session that acts again waits once more', () => {
+  const moderationPath = path.join(fixtures, 'moderation-stale.json')
+  const state = buildState({ projectsDir: fixtures, orcaDir: '/nope', snapshotPath: '/nope', now, moderationPath })
+  const one = state.rooms.flatMap(r => r.desks).flatMap(d => d.sessions).find(s => s.id === 'sess1')
+  assert.equal(one.waiting, true)
+})
+
+test('buildState attaches a session task checklist in numeric order', () => {
+  const tasksDir = path.join(fixtures, 'tasks')
+  const state = buildState({ projectsDir: fixtures, orcaDir: '/nope', snapshotPath: '/nope', now, tasksDir })
+  const one = state.rooms.flatMap(r => r.desks).flatMap(d => d.sessions).find(s => s.id === 'sess1')
+  assert.deepEqual(one.tasks.map(t => t.subject), ['Survey the data', 'Write the plan', 'Ship it'])
+  assert.deepEqual(one.tasks.map(t => t.status), ['completed', 'in_progress', 'pending'])
+})
+
+test('buildState surfaces fast mode from the statusline snapshot', () => {
+  const statusDir = path.join(fixtures, 'status')
+  const state = buildState({ projectsDir: fixtures, orcaDir: '/nope', snapshotPath: '/nope', now, statusDir })
+  const one = state.rooms.flatMap(r => r.desks).flatMap(d => d.sessions).find(s => s.id === 'sess1')
+  assert.equal(one.live.fastMode, true)
+})
+
+test('a session with scouts out is not waiting on the user', () => {
+  const state = buildState({ projectsDir: fixtures, orcaDir: '/nope', snapshotPath: '/nope', now })
+  const three = state.rooms.flatMap(r => r.desks).flatMap(d => d.sessions).find(s => s.id === 'sess3')
+  assert.equal(three.bgAgents, 1)
+  assert.equal(three.waiting, false)
+})
+
 test('buildState is stable for a fixed now', () => {
   const a = buildState({ projectsDir: fixtures, orcaDir: '/nope', snapshotPath: '/nope', now })
   const b = buildState({ projectsDir: fixtures, orcaDir: '/nope', snapshotPath: '/nope', now })

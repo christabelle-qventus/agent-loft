@@ -64,8 +64,23 @@ function extras(status, color) {
 
 const bodyClass = (s) => s === 'done' ? 'orb-hop' : s === 'error' ? 'orb-flicker' : s === 'offline' ? 'orb-doze' : s === 'needs_you' ? 'orb-pulse' : 'orb-bob'
 
+// Coach kit for supervisor orbs: a sweatband and a whistle on a lanyard
+// (the whistle swings; see .orb-coach-whistle in orb.css).
+const COACH = `
+  <path d="M33 50 Q60 33 87 50" fill="none" stroke="#E85D4A" stroke-width="7" stroke-linecap="round"/>
+  <path d="M35 49 Q60 33.5 85 49" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" opacity=".85"/>
+  <g class="orb-coach-whistle">
+    <path d="M39 70 Q50 84 58 89 M81 70 Q70 84 62 89" fill="none" stroke="#B3402E" stroke-width="2.4" stroke-linecap="round"/>
+    <g transform="rotate(-10 60 93)">
+      <rect x="49" y="90" width="13" height="5.6" rx="2.4" fill="#D7DCE3" stroke="#5a616e" stroke-width="1.4"/>
+      <circle cx="65.5" cy="95" r="5.6" fill="#D7DCE3" stroke="#5a616e" stroke-width="1.4"/>
+      <circle cx="65.5" cy="95" r="1.7" fill="#5a616e"/>
+      <path d="M51 91.4 L59 91.4" stroke="#FFFFFF" stroke-width="1.3" stroke-linecap="round" opacity=".8"/>
+    </g>
+  </g>`
+
 // Full inner SVG (no <svg> wrapper) for an orb.
-export function orbInner({ color = '#8FD16A', status = 'idle' } = {}) {
+export function orbInner({ color = '#8FD16A', status = 'idle', hat = false } = {}) {
   const off = status === 'offline'
   const base = off ? offlineOf(color) : color
   const mid = off ? lighten(base, 0.45) : lighten(color, 0.5)
@@ -89,6 +104,7 @@ export function orbInner({ color = '#8FD16A', status = 'idle' } = {}) {
     <circle cx="60" cy="62" r="32" fill="url(#ball${g})"/>
     <ellipse cx="49" cy="46" rx="10" ry="6" fill="#FFFFFF" opacity=".75" transform="rotate(-25 49 46)"/>
     ${face(status)}
+    ${hat ? COACH : ''}
   </g>
   ${extras(status, color)}`
 }

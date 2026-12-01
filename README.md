@@ -20,6 +20,22 @@ npm run dev       # terminal 2: UI on http://localhost:5178
 Open http://localhost:5178. As your sessions change, orbs move, change
 expression, and raise questions live.
 
+### One command (tmux)
+
+`scripts/loft-up.sh` brings the whole thing up in a `loft` tmux session (the
+watch server and the UI, each in its own window, skipping anything already
+running) and then resumes every agent listed in `scripts/agents.conf`, one tmux
+session each. Copy `scripts/agents.conf.example` to `scripts/agents.conf` and
+edit it for the machine (the file is gitignored, since paths differ per laptop).
+
+```sh
+scripts/loft-up.sh            # servers + all agents
+scripts/loft-up.sh --no-agents  # just the dashboard
+```
+
+Running each agent inside tmux is also what lets the dashboard deliver your
+replies straight into the agent's terminal (see Replies below).
+
 ## Screens
 
 - **Building** (home): a card per room with a status badge (Needs you / Lights
@@ -60,12 +76,23 @@ The real 5h / 7d quota is only handed to your statusline, so a few lines in
 `~/.claude/usage-snapshot.json`, which the scanner reads. A backup of the
 original statusline is at `~/.claude/statusline-command.sh.bak-loft`.
 
-## Replies
+## Replies and moderation
 
-From the Review desk you can answer an agent: the message is saved, synced to
+From the Review desk you can answer an agent. The message is saved, synced to
 every open tab over SSE, and dropped into that worktree as `LOFT-INBOX.md`
-(images go to `.loft-inbox/`). It is a message hand-off to the workspace, not
-remote keystrokes into a running CLI.
+(images go to `.loft-inbox/`). If the agent is running inside a tmux pane in its
+worktree, the message is also typed straight into that terminal so the agent
+sees it live; otherwise it waits in the inbox for the next session.
+
+Other per-agent controls (stored in `~/.claude/loft-moderation.json`):
+
+- **Disregard**: quiet an agent's "needs you" flag until it acts again.
+- **Remove**: hide an agent from the dashboard (the session on disk is kept).
+- **Supervisor**: crown one agent as supervisor. It wears a coach whistle, and
+  every so often the rest of the room's crew gathers around it for a huddle.
+
+When an agent finishes and needs you, a toast slides into the bottom-left corner
+on any screen; click it to open that agent's review desk.
 
 ## Tests
 
@@ -79,5 +106,5 @@ npm test          # scanner unit tests (node:test)
 - `src/config/` — `agents.json`, `rooms.json`, `roster.js`
 - `src/lib/orb.js` — the orb SVG generator; `agentView.js` — status + room grouping
 - `src/components/Orb.jsx`, `src/screens/` — the UI
+- `scripts/` — `loft-up.sh` (start everything), `loft-serve.sh` (keep-alive)
 - `docs/superpowers/` — the design spec and plan
-- `handoff/` — the v2 brief and reference assets

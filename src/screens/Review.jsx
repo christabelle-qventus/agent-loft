@@ -2,25 +2,64 @@ import { useState, useEffect, useRef } from 'react'
 import Orb from '../components/Orb.jsx'
 import Prose from '../components/Prose.jsx'
 import Composer from '../components/Composer.jsx'
-import ReplyBox, { postReply } from '../components/ReplyBox.jsx'
-import { viewFor } from '../lib/agentView.js'
+import { buildingView } from '../lib/agentView.js'
+import RoomBanner from '../components/RoomBanner.jsx'
 import { clean, relativeTime, titleCase } from '../lib/format.js'
+import { moderate, supervise } from '../lib/api.js'
 
 // A clear badge for whether the agent is running, waiting, idle or signed off.
+// Computed from the real last-active time so it can never say "Running · 45 min".
 function AgentStatus({ session }) {
-  const info = session.waiting
-    ? { label: 'Waiting on you', cls: 'as-wait', live: true }
-    : session.status === 'working'
-      ? { label: 'Running', cls: 'as-run', live: true }
-      : session.status === 'at desk'
-        ? { label: 'Idle', cls: 'as-idle', live: false }
-        : { label: 'Signed off', cls: 'as-done', live: false }
+  const ageMin = session.lastActiveAt ? (Date.now() - new Date(session.lastActiveAt).getTime()) / 60000 : Infinity
+  const bg = session.bgAgents || 0
+  const info = bg > 0 && ageMin < 60
+    ? { label: `${bg} helper${bg > 1 ? 's' : ''} working backstage`, cls: 'as-bg', live: true }
+    : session.waiting
+      ? { label: 'Waiting on you', cls: 'as-wait', live: true }
+      : ageMin < 3
+        ? { label: 'Running', cls: 'as-run', live: true }
+        : ageMin < 60
+          ? { label: 'Idle', cls: 'as-idle', live: false }
+          : { label: 'Signed off', cls: 'as-done', live: false }
+  if (info.cls === 'as-run' || info.cls === 'as-bg') {
+    return (
+      <span className="agent-status-duo">
+        <span className={`agent-status ${info.cls}`}>
+          <span className="as-pulse" />{info.label}
+          <span className="as-time">· {relativeTime(session.lastActiveAt)}</span>
+        </span>
+        <span className={`agent-status ${info.cls} as-track`} aria-hidden="true">
+          <span className="as-sprint"><Orb color={session.shirt?.hex || '#2b6b48'} status="running" size={22} label="" /></span>
+        </span>
+      </span>
+    )
+  }
   return (
     <span className={`agent-status ${info.cls}`}>
       {info.live && <span className="as-pulse" />}
       {info.label}
       <span className="as-time">· {relativeTime(session.lastActiveAt)}</span>
     </span>
+  )
+}
+
+// The agent's own task checklist (mirrored from ~/.claude/tasks), with a
+// progress bar so you can see how far through the plan it is.
+function Checklist({ session }) {
+  const tasks = session.tasks || []
+  if (!tasks.length) return null
+  const done = tasks.filter(t => t.status === 'completed').length
+  return (
+    <div className="card rail-card">
+      <div className="eyebrow">Checklist · {done}/{tasks.length} done</div>
+      <div className="cl-bar"><span style={{ width: `${(done / tasks.length) * 100}%` }} /></div>
+      {tasks.map(t => (
+        <div key={t.id} className={`cl-item ${t.status}`}>
+          <span className="cl-mark">{t.status === 'completed' ? '✓' : t.status === 'in_progress' ? '◐' : '○'}</span>
+          <span className="cl-text">{t.subject}</span>
+        </div>
+      ))}
+    </div>
   )
 }
 
@@ -110,13 +149,6 @@ function BottomComposer({ session }) {
   )
 }
 
-const CHECKS = [
-  'Every word on the page is mine',
-  'Links open the right places',
-  'Looks right on a phone',
-  'Nothing is left as a placeholder',
-]
-
 // Pull the session + its desk out of state by id.
 function findSession(state, id) {
   for (const room of state.rooms) {
@@ -144,7 +176,10 @@ export default function Review({ state, route }) {
   }
   const { session, desk } = pick
   const notes = buildNotes(session)
-  return <ReviewBody session={session} desk={desk} notes={notes} others={waiting.filter(s => s.id !== session.id)} />
+  const vroom = buildingView(state).find(r => r.agents.some(a => a.session.id === session.id))
+  const vagent = vroom?.agents.find(a => a.session.id === session.id)
+  return <ReviewBody session={session} desk={desk} notes={notes} vroom={vroom} vagent={vagent}
+                     others={waiting.filter(s => s.id !== session.id)} />
 }
 
 // Derive "pins" / notes from the session summary sentences (labeled inferred).
@@ -155,31 +190,14 @@ function buildNotes(session) {
   return parts.map((p, i) => ({ n: i + 1, text: p, inferred: true }))
 }
 
-function ReviewBody({ session, desk, notes, others }) {
+function ReviewBody({ session, desk, notes, vroom, vagent, others }) {
   const [tab, setTab] = useState('conversation')
   const [active, setActive] = useState(null)
   const [banner, setBanner] = useState(null)
-  const storeKey = `loft-checks-${session.id}`
-  const [checks, setChecks] = useState(() => {
-    try { return JSON.parse(localStorage.getItem(storeKey)) || {} } catch { return {} }
-  })
-  useEffect(() => { try { localStorage.setItem(storeKey, JSON.stringify(checks)) } catch {} }, [checks, storeKey])
 
   return (
     <div className="shell review">
-      {/* loft strip */}
-      <div className="review-strip card">
-        <div className="review-windows">{Array.from({ length: 9 }).map((_, i) => <span key={i} className="pane" />)}</div>
-        <div className="review-floor">
-          <div className="review-agent">
-            <div className="review-bubble">
-              <strong>{session.name} brought you something</strong>
-              <div className="rb-text">{clean(session.summary) || 'Ready for your review before it goes further.'}</div>
-            </div>
-            <Orb color={viewFor(session).color} status="needs_you" name={session.name} size={96} />
-          </div>
-        </div>
-      </div>
+      {vroom && vagent && <RoomBanner room={vroom} focus={vagent} />}
 
       <div className="review-grid">
         <div className="review-main">
@@ -234,7 +252,7 @@ function ReviewBody({ session, desk, notes, others }) {
             <div className="rail-agent">
               <span className="avatar" style={{ background: session.shirt?.hex }}>{session.name?.[0]?.toUpperCase()}</span>
               <div><strong>{session.name}’s notes</strong>
-                <div className="rail-sub">waiting {relativeTime(session.lastActiveAt)} · {session.model || 'model n/a'}</div></div>
+                <div className="rail-sub">{session.waiting ? 'waiting on you' : 'last active'} {relativeTime(session.lastActiveAt)} · {session.model || 'model n/a'}{session.live?.fastMode ? ' · ⚡ fast' : ''}</div></div>
             </div>
             {notes.map(nt => (
               <div key={nt.n} className={`note ${active === nt.n ? 'on' : ''}`} onMouseEnter={() => setActive(nt.n)}>
@@ -244,28 +262,29 @@ function ReviewBody({ session, desk, notes, others }) {
             ))}
           </div>
 
-          <div className="card rail-card">
-            <div className="eyebrow">Before it goes live</div>
-            {CHECKS.map((c, i) => (
-              <label key={i} className="check">
-                <input type="checkbox" checked={!!checks[i]} onChange={e => setChecks({ ...checks, [i]: e.target.checked })} />
-                <span>{c}</span>
-              </label>
-            ))}
-          </div>
+          <Checklist session={session} />
 
           <div className="card rail-card">
-            <div className="eyebrow">Reply to {session.name}</div>
-            <ReplyBox session={session} />
+            <div className="eyebrow">Housekeeping</div>
             <div className="review-actions">
-              <button className="btn-green" onClick={async () => {
-                try { await postReply(session.id, 'Approved by you.', 'approved'); setBanner({ kind: 'ok', text: 'Approved and sent to the worktree (LOFT-INBOX.md). The Loft mirrors orca; it does not publish for you.' }) }
-                catch (e) { setBanner({ kind: 'back', text: 'Could not save: ' + e.message }) }
-              }}>Approve</button>
-              <button className="btn-plain" onClick={async () => {
-                try { await postReply(session.id, 'Sent back for changes.', 'sent-back'); setBanner({ kind: 'back', text: 'Sent back and dropped into the worktree.' }) }
-                catch (e) { setBanner({ kind: 'back', text: 'Could not save: ' + e.message }) }
-              }}>Send back</button>
+              <button className="btn-plain" disabled={!session.waiting} title="Quiet the attention flag until this agent acts again"
+                onClick={async () => {
+                  try { await moderate(session.id, 'dismiss'); setBanner({ kind: 'ok', text: 'Disregarded. It will only flag you again after new activity.' }) }
+                  catch (e) { setBanner({ kind: 'back', text: 'Could not dismiss: ' + e.message }) }
+                }}>Disregard</button>
+              <button className="btn-plain danger" title="Remove this agent from the dashboard (the session itself is not deleted)"
+                onClick={async () => {
+                  if (!window.confirm(`Remove ${session.name} from the dashboard? The underlying Claude session is kept on disk.`)) return
+                  try { await moderate(session.id, 'hide'); window.location.hash = '#/building' }
+                  catch (e) { setBanner({ kind: 'back', text: 'Could not remove: ' + e.message }) }
+                }}>Remove agent</button>
+              <button className="btn-plain" title="The supervisor wears the crown and the crew huddles around them"
+                onClick={async () => {
+                  try {
+                    await supervise(session.name, !session.supervisor)
+                    setBanner({ kind: 'ok', text: session.supervisor ? 'Crown handed back.' : `${session.name} is now the supervisor.` })
+                  } catch (e) { setBanner({ kind: 'back', text: 'Could not update: ' + e.message }) }
+                }}>{session.supervisor ? 'Remove supervisor' : 'Make supervisor'}</button>
             </div>
             {banner && <div className={`banner ${banner.kind}`}>{banner.text}</div>}
           </div>

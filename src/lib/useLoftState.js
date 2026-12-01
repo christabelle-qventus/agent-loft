@@ -27,7 +27,9 @@ export function useLoftState() {
       es.onerror = () => setConnected(false)
       es.addEventListener('updated', refetch)
     } catch { /* SSE unsupported; manual refetch only */ }
-    return () => { if (es) es.close() }
+    // Safety-net poll: if the SSE link silently drops, the UI still stays fresh.
+    const poll = setInterval(refetch, 15000)
+    return () => { if (es) es.close(); clearInterval(poll) }
   }, [refetch])
 
   return { state, connected, error, refetch }

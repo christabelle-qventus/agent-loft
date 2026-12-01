@@ -5,7 +5,7 @@ import os from 'node:os'
 import { fileURLToPath } from 'node:url'
 import {
   readSessions, readWorktrees, readMemories, readUsageSnapshot,
-  readStatuses, readReplies, repoNameFor, readSkills,
+  readStatuses, readReplies, readModeration, readTasks, repoNameFor, readSkills,
 } from './sources.mjs'
 
 let SKILLS_CACHE = null // skills change rarely; read once per process
@@ -23,14 +23,16 @@ function agentName(worktree, id) {
   return id.slice(0, 8)
 }
 
-export function buildState({ projectsDir, orcaDir, snapshotPath, statusDir, repliesPath, homeDir, now = Date.now(), worktreeCache, repoCache = new Map() }) {
+export function buildState({ projectsDir, orcaDir, snapshotPath, statusDir, repliesPath, moderationPath, tasksDir, homeDir, now = Date.now(), worktreeCache, repoCache = new Map() }) {
   if (SKILLS_CACHE === null && homeDir) { try { SKILLS_CACHE = readSkills(homeDir, orcaDir) } catch { SKILLS_CACHE = [] } }
-  const rawSessions = readSessions(projectsDir)
+  const mod = moderationPath ? readModeration(moderationPath) : { dismissed: {}, hidden: {}, supervisors: {} }
+  const rawSessions = readSessions(projectsDir).filter(s => !mod.hidden[s.id])
   const worktrees = readWorktrees(orcaDir, worktreeCache)
   const memories = readMemories(projectsDir)
   const snap = readUsageSnapshot(snapshotPath)
   const statuses = statusDir ? readStatuses(statusDir) : []
   const replies = repliesPath ? readReplies(repliesPath) : {}
+  const taskMap = tasksDir ? readTasks(tasksDir) : new Map()
 
   // Index worktrees by project+worktree for diff/version lookup.
   const wtIndex = new Map()
@@ -50,22 +52,29 @@ export function buildState({ projectsDir, orcaDir, snapshotPath, statusDir, repl
   const sessions = rawSessions.map(s => {
     const shirt = branchShirt(s.branch)
     const status = sessionStatus(s.lastActiveAt, now)
-    const waiting = isWaiting(s, now)
+    // A dismissal mutes "needs you" until the agent is active again after it.
+    // Live background agents also mute it: the crew is still out working.
+    const dis = mod.dismissed[s.id]
+    const waiting = isWaiting(s, now) && !(dis && (!s.lastActiveAt || s.lastActiveAt <= dis)) &&
+      !(s.bgAgents > 0 && status === 'working')
     const costUsd = estimateCost(s)
     const live = statusFor(s.cwd)
     return {
       id: s.id, project: s.project, repo: repoNameFor(s.cwd, repoCache), worktree: s.worktree, branch: s.branch, cwd: s.cwd,
       name: agentName(s.worktree, s.id), shirt, model: s.model, status, waiting,
+      supervisor: !!mod.supervisors[agentName(s.worktree, s.id)],
+      bgAgents: (status === 'working' && s.bgAgents) || 0,
       startedAt: s.startedAt, lastActiveAt: s.lastActiveAt,
       tokens: { in: s.tokensIn, out: s.tokensOut }, costUsd,
       artifactUrl: s.artifactUrl, summary: s.summary, preview: s.preview,
       messages: s.messages || [],
       live: live ? {
-        model: live.model, modelId: live.modelId, effort: live.effort,
+        model: live.model, modelId: live.modelId, effort: live.effort, fastMode: live.fastMode ?? null,
         contextPct: live.contextPct, fiveHourPct: live.fiveHourPct,
         sevenDayPct: live.sevenDayPct, resetsAt: live.resetsAt, at: live.mtime,
       } : null,
       replies: replies[s.id] || [],
+      tasks: taskMap.get(s.id) || [],
     }
   })
 
@@ -155,6 +164,8 @@ if (isMain) {
     snapshotPath: path.join(home, '.claude', 'usage-snapshot.json'),
     statusDir: path.join(home, '.claude', 'loft-status'),
     repliesPath: path.join(home, '.claude', 'loft-replies.json'),
+    moderationPath: path.join(home, '.claude', 'loft-moderation.json'),
+    tasksDir: path.join(home, '.claude', 'tasks'),
     homeDir: home,
     now: Date.now(),
   })
