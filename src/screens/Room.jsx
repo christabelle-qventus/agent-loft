@@ -84,7 +84,7 @@ export default function Room({ state, route }) {
     setDrag({ id: p.a.session.id, x: Math.round(((e.clientX - r.left) / r.width) * 100), y: Math.round(((e.clientY - r.top) / r.height) * 100) })
   }
   const onUp = () => {
-    if (drag) console.log(`[spot] room="${room.id}" x=${drag.x} y=${drag.y}`)
+    if (drag) console.log(`[spot] room="${room.template}" x=${drag.x} y=${drag.y}`)
     pendingRef.current = null; setDrag(null)
   }
   const onOrbClick = (a) => { if (movedRef.current) { movedRef.current = false; return } openChat(a) }

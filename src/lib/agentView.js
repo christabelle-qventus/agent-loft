@@ -1,4 +1,4 @@
-import { personaFor, roomIdForRepo, ROOMS } from '../config/roster.js'
+import { personaFor, ROOM_BY_REPO, ROOMS, ROOMS_BY_ID } from '../config/roster.js'
 
 const repoOf = (s) => s.repo || s.project
 
@@ -15,7 +15,7 @@ export function viewFor(session) {
   const persona = personaFor(session)
   return {
     persona, name: persona.name, color: persona.color, role: persona.role,
-    status: status8(session), roomId: roomIdForRepo(repoOf(session)),
+    status: status8(session),
   }
 }
 
@@ -59,14 +59,18 @@ export function buildingView(state) {
     if (!prev || (s.lastActiveAt || '') > (prev.lastActiveAt || '')) byWt.set(key, s)
   }
   const agents = [...byWt.values()].map(s => ({ ...viewFor(s), session: s }))
-  const byRoom = new Map()
+  const byRepo = new Map()
   for (const a of agents) {
-    if (!byRoom.has(a.roomId)) byRoom.set(a.roomId, [])
-    byRoom.get(a.roomId).push(a)
+    const repo = repoOf(a.session)
+    if (!byRepo.has(repo)) byRepo.set(repo, [])
+    byRepo.get(repo).push(a)
   }
   const rank = (a) => a.status === 'needs_you' ? 0 : a.status === 'offline' ? 2 : 1
-  return ROOMS.map(room => {
-    const list = (byRoom.get(room.id) || []).sort((a, b) => rank(a) - rank(b) || (b.session.lastActiveAt || '').localeCompare(a.session.lastActiveAt || ''))
+  // One room per repo; room images repeat once there are more repos than images.
+  return [...byRepo.keys()].sort().map((repo, i) => {
+    const t = ROOMS_BY_ID[ROOM_BY_REPO[repo]] || ROOMS[i % ROOMS.length]
+    const room = { ...t, id: repo, template: t.id, repo }
+    const list = byRepo.get(repo).sort((a, b) => rank(a) - rank(b) || (b.session.lastActiveAt || '').localeCompare(a.session.lastActiveAt || ''))
     const placed = assignSpots(room, list)
     const needsYou = list.some(a => a.status === 'needs_you')
     const awake = list.some(a => a.status !== 'offline')

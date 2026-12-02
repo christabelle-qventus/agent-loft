@@ -8,8 +8,8 @@ export { AGENTS }
 export const ROOMS = roomsData.rooms || roomsData
 export const ROOMS_BY_ID = Object.fromEntries(ROOMS.map(r => [r.id, r]))
 
-// Map a real repo to a room. Everyone in the same repo shares a room. Unlisted
-// repos hash into a room.
+// Each repo gets its own room. Pin a repo to a specific room image here;
+// unlisted repos cycle through the images.
 export const ROOM_BY_REPO = {
   'agent-loft': 'foundry',
   'start-loft': 'foundry',
@@ -37,8 +37,4 @@ export function personaFor(session) {
   const pinned = PERSONA_OVERRIDES[key]
   if (pinned) { const a = AGENTS.find(x => x.name.toLowerCase() === pinned); if (a) return a }
   return AGENTS[hash(key) % AGENTS.length]
-}
-
-export function roomIdForRepo(repo) {
-  return ROOM_BY_REPO[repo] || ROOMS[hash(repo || 'x') % ROOMS.length].id
 }

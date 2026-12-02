@@ -13,7 +13,7 @@ export default function RoomBanner({ room, focus }) {
   const speaker = focus || waiting
   return (
     <div className="room-banner">
-      <img className="room-banner-art" src={`/banners/${room.id}.svg`} alt="" />
+      <img className="room-banner-art" src={`/banners/${room.template}.svg`} alt="" />
       <div className="room-banner-chip">
         <div className="serif rb-name">{room.name}</div>
         <div className="rb-repo">{room.repo}</div>

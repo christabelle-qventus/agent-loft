@@ -37,7 +37,10 @@ if [[ "${1:-}" != "--no-agents" ]]; then
       else
         # Resume the latest conversation for that directory; fresh machines
         # have none, so fall back to a new one.
-        tmux new-session -d -s "$name" -c "$dir" 'claude --continue || claude'
+        # Typed into an interactive shell so claude is the pane's foreground
+        # command, which is how the watch server finds it for live delivery.
+        tmux new-session -d -s "$name" -c "$dir"
+        tmux send-keys -t "$name" 'claude --continue || claude' Enter
         echo "agent $name: resumed in $dir"
       fi
     done < "$CONF"

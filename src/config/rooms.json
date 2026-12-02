@@ -4,7 +4,6 @@
     {
       "id": "foundry",
       "name": "The Foundry",
-      "repo": "Agent HQ backend",
       "image": "rooms/01-foundry.jpg",
       "spots": {
         "working": [
@@ -60,7 +59,6 @@
     {
       "id": "zen-loft",
       "name": "The Zen Loft",
-      "repo": "Personal Command Center",
       "image": "rooms/02-zen-loft.jpg",
       "spots": {
         "working": [
@@ -116,7 +114,6 @@
     {
       "id": "neon-district",
       "name": "The Neon District",
-      "repo": "Agent orchestration",
       "image": "rooms/03-neon-district.jpg",
       "spots": {
         "working": [
@@ -172,7 +169,6 @@
     {
       "id": "greenhouse",
       "name": "The Greenhouse",
-      "repo": "Research",
       "image": "rooms/04-greenhouse.jpg",
       "spots": {
         "working": [
@@ -228,7 +224,6 @@
     {
       "id": "penthouse",
       "name": "The Penthouse",
-      "repo": "CatchQA operations",
       "image": "rooms/05-penthouse.jpg",
       "spots": {
         "working": [
@@ -284,7 +279,6 @@
     {
       "id": "retro-club",
       "name": "The Retro Club",
-      "repo": "Side projects and Etsy",
       "image": "rooms/06-retro-club.jpg",
       "spots": {
         "working": [
@@ -340,7 +334,6 @@
     {
       "id": "creative-studio",
       "name": "The Creative Studio",
-      "repo": "Coconut Cottagehouse",
       "image": "rooms/07-creative-studio.jpg",
       "spots": {
         "working": [
@@ -396,7 +389,6 @@
     {
       "id": "laboratory",
       "name": "The Laboratory",
-      "repo": "Qventus clinical AI",
       "image": "rooms/08-laboratory.jpg",
       "spots": {
         "working": [
@@ -452,7 +444,6 @@
     {
       "id": "library",
       "name": "The Library",
-      "repo": "CatchQA knowledge base",
       "image": "rooms/09-library.jpg",
       "spots": {
         "working": [
@@ -508,7 +499,6 @@
     {
       "id": "coastal-loft",
       "name": "The Coastal Loft",
-      "repo": "Rescue a Whisper and Substack",
       "image": "rooms/10-coastal-loft.jpg",
       "spots": {
         "working": [
