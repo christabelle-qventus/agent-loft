@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Orb from '../components/Orb.jsx'
+import LeavePicker from '../components/LeavePicker.jsx'
 import { buildingView, recentAgents } from '../lib/agentView.js'
 import { money, relativeTime } from '../lib/format.js'
 
@@ -81,8 +82,11 @@ function TrainingCard({ count }) {
 export default function Building({ state }) {
   const rooms = buildingView(state)
   const [filter, setFilter] = useState('all')
+  const [managing, setManaging] = useState(false)
   const recents = recentAgents(state, 5)
   const skillCount = (state.skills || []).length
+  const allAgents = rooms.flatMap(r => r.agents)
+  const sleepingCount = allAgents.filter(a => a.status === 'offline').length
 
   const recentRoomIds = new Set(
     [...rooms].filter(r => r.lastActiveAt).sort((a, b) => b.lastActiveAt.localeCompare(a.lastActiveAt)).slice(0, 2).map(r => r.id)
@@ -116,9 +120,14 @@ export default function Building({ state }) {
         </div>
         <div className="building-meta">
           <span className="spend-chip">Today {`[${money(state.totals.spendUsd)}]`}</span>
+          <button className="btn-plain" onClick={() => setManaging(true)}
+                  title="Choose agents to remove from the dashboard">
+            Choose agents to leave{sleepingCount ? ` (${sleepingCount} sleeping)` : ''}
+          </button>
           <button className="btn-dark newtask" disabled title="Coming soon">New task</button>
         </div>
       </div>
+      {managing && <LeavePicker agents={allAgents} onClose={() => setManaging(false)} />}
 
       <div className="room-filters">
         {FILTERS.map(f => (
